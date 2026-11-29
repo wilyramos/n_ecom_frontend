@@ -12,9 +12,7 @@ import { CASH_PROVIDER, calcularDescuentoEfectivo, contarUnidadesIphone } from '
 import { useCuponStore, selectDescuentoCupon } from '@/src/modules/cupones/store/useCuponStore';
 import CuponInput from '@/src/modules/cupones/components/CuponInput';
 
-const MP_SURCHARGE_RATE = 0.12;
-
-export default function OrderSummary() {
+export default function OrderSummary({ mpRecargoPorcentaje }: { mpRecargoPorcentaje: number }) {
   const { cart, total } = useCartStore();
   const { control } = useFormContext<CheckoutFormData>();
   const cupon = useCuponStore((s) => s.cupon);
@@ -33,7 +31,7 @@ export default function OrderSummary() {
   const shippingCost: number = deliveryMethod === 'shipping' ? 0 : 0;
   const safeTotal: number = typeof total === 'number' && !isNaN(total) ? total : 0;
   const recargoFinanciero: number =
-    paymentProvider === 'mercadopago' ? (safeTotal - descuentoCupon) * MP_SURCHARGE_RATE : 0;
+    paymentProvider === 'mercadopago' ? (safeTotal - descuentoCupon) * (mpRecargoPorcentaje / 100) : 0;
   const descuentoEfectivo: number =
     paymentProvider === CASH_PROVIDER ? calcularDescuentoEfectivo(cart) : 0;
   const totalFinal: number =
@@ -153,7 +151,7 @@ export default function OrderSummary() {
 
         {paymentProvider === 'mercadopago' && recargoFinanciero > 0 && (
           <div className="flex justify-between text-neutral-600">
-            <span>Recargo pasarela (12 cuotas)</span>
+            <span>Recargo Mercado Pago ({mpRecargoPorcentaje}%)</span>
             <span className="font-medium text-neutral-900 tabular-nums">
               S/ {recargoFinanciero.toFixed(2)}
             </span>

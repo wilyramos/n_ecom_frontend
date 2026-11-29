@@ -12,9 +12,11 @@ import { Banknote } from 'lucide-react';
 type PaymentSelectorProps = {
   /** Muestra la opción de efectivo (solo si el carrito tiene productos iPhone) */
   showEfectivo?: boolean;
+  /** Muestra Mercado Pago solo si está habilitado y configurado en el admin */
+  mercadopagoDisponible?: boolean;
 };
 
-export default function PaymentSelector({ showEfectivo = false }: PaymentSelectorProps) {
+export default function PaymentSelector({ showEfectivo = false, mercadopagoDisponible = false }: PaymentSelectorProps) {
   const { control } = useFormContext<CheckoutFormData>();
 
   return (
@@ -135,8 +137,9 @@ export default function PaymentSelector({ showEfectivo = false }: PaymentSelecto
               </label>
             )}
 
-            {/* Mercado Pago */}
-            {/* <label
+            {/* Mercado Pago (solo si está configurado en el admin) */}
+            {mercadopagoDisponible && (
+            <label
               className={cn(
                 "flex items-center justify-between p-3.5 cursor-pointer transition-colors",
                 field.value === 'mercadopago' ? "bg-neutral-50/60" : "hover:bg-neutral-50/30"
@@ -152,13 +155,17 @@ export default function PaymentSelector({ showEfectivo = false }: PaymentSelecto
                 >
                   {field.value === 'mercadopago' && <div className="w-1.5 h-1.5 bg-white rounded-full" />}
                 </div>
-                <span className="text-xs font-medium text-neutral-900">Mercado Pago</span>
+                <div className="flex flex-col">
+                  <span className="text-xs font-medium text-neutral-900">Mercado Pago</span>
+                  <span className="text-[10px] font-normal text-neutral-500">Hasta 12 cuotas sin intereses</span>
+                </div>
               </div>
 
               <div className="h-5 w-14 relative flex items-center justify-center">
                 <Image src="/payments/mercadopago.png" alt="Mercado Pago" width={52} height={16} className="object-contain" />
               </div>
-            </label> */}
+            </label>
+            )}
           </RadioGroup>
         )}
       />

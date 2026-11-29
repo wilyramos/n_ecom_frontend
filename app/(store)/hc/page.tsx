@@ -1,106 +1,78 @@
-
 import Link from "next/link";
-import {
-    RiHeadphoneLine,
-    RiShoppingBag3Line, RiChat1Line,
-    RiFileShieldLine,
-    RiArrowRightSLine,
-    RiTruckLine
-} from "react-icons/ri";
+import type { Metadata } from "next";
+import { RiHeadphoneLine, RiShoppingBag3Line, RiChat1Line, RiFileShieldLine, RiArrowRightSLine, RiTruckLine, RiTimeLine } from "react-icons/ri";
+import { buildHcMetadata } from "@/lib/hc-seo";
 
-export default function PageCentroAyuda() {
-    const categories = [
-        {
-            title: "Pedidos",
-            description: "Rastreo y estados",
-            href: "/hc/proceso-de-compra",
-            icon: RiShoppingBag3Line,
-            color: "text-orange-500",
-            bg: "bg-orange-100"
-        },
-        {
-            title: "Envíos",
-            description: "Plazos y entrega",
-            href: "/hc/proceso-de-compra",
-            icon: RiTruckLine,
-            color: "text-blue-500",
-            bg: "bg-blue-100"
-        },
-       
-        {
-            title: "Soporte",
-            description: "Chat en vivo 24/7",
-            href: "/hc/contacto-y-soporte",
-            icon: RiHeadphoneLine,
-            color: "text-red-500",
-            bg: "bg-red-100"
-        }
-    ];
+export const metadata: Metadata = buildHcMetadata({
+    title: "Centro de ayuda",
+    description: "Soporte, proceso de compra, envíos, preguntas frecuentes y contacto de neoshop. Encuentra la respuesta a tus dudas.",
+    path: "/hc",
+});
 
+const CATEGORIAS = [
+    { title: "Seguimiento", description: "Estado de tu pedido", href: "/track-order", icon: RiShoppingBag3Line },
+    { title: "Envíos", description: "Plazos y entrega", href: "/hc/proceso-de-compra#envio", icon: RiTruckLine },
+    { title: "Soporte", description: "Atención de lunes a sábado", href: "/hc/contacto-y-soporte", icon: RiHeadphoneLine },
+];
+
+const TEMAS = [
+    { title: "Preguntas frecuentes", href: "/hc/preguntas-frecuentes", icon: RiChat1Line },
+    { title: "Proceso de compra", href: "/hc/proceso-de-compra", icon: RiTimeLine },
+    { title: "Políticas de privacidad", href: "/hc/politicas-de-privacidad", icon: RiFileShieldLine },
+];
+
+export default function CentroAyudaPage() {
     return (
-        <div className="max-w-4xl mx-auto py-8 md:py-12 animate-in fade-in duration-500">
-            {/* --- HEADER SIMPLE --- */}
-            <header className="px-4 mb-8">
-                <h1 className="text-2xl md:text-3xl font-bold text-gray-900 mb-2">
-                    Centro de Ayuda
-                </h1>
-                <p className="text-sm text-gray-500">
-                    Estamos aquí para ayudarte con tus compras en neoshop.
-                </p>
+        <div className="max-w-4xl mx-auto py-4 md:py-8">
+            <header className="mb-8">
+                <h1 className="text-2xl md:text-3xl font-bold text-brand-charcoal mb-2">Centro de ayuda</h1>
+                <p className="text-sm text-brand-gris">Estamos aquí para ayudarte con tus compras en neoshop.</p>
             </header>
 
-            {/* --- GRID DE ACCESO RÁPIDO (Estilo Temu) --- */}
-            <section className="grid grid-cols-2 md:grid-cols-4 gap-4 px-4 mb-10">
-                {categories.map((cat, idx) => (
+            <section aria-labelledby="accesos" className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-10">
+                <h2 id="accesos" className="sr-only">Accesos rápidos</h2>
+                {CATEGORIAS.map((cat) => (
                     <Link
-                        key={idx}
+                        key={cat.title}
                         href={cat.href}
-                        className="flex flex-col items-center text-center p-6 bg-white border border-gray-100 rounded-2xl hover:shadow-md transition-shadow"
+                        className="flex flex-col items-center text-center p-6 bg-white border border-brand-silver-border rounded-2xl hover:shadow-md transition-shadow"
                     >
-                        <div className={`w-12 h-12 ${cat.bg} ${cat.color} rounded-full flex items-center justify-center mb-3`}>
-                            <cat.icon size={24} />
+                        <div className="w-12 h-12 bg-brand-charcoal text-white rounded-full flex items-center justify-center mb-3">
+                            <cat.icon size={22} aria-hidden />
                         </div>
-                        <h3 className="text-sm font-bold text-gray-800">{cat.title}</h3>
-                        <p className="text-[11px] text-gray-500 mt-1">{cat.description}</p>
+                        <h3 className="text-sm font-bold text-brand-charcoal">{cat.title}</h3>
+                        <p className="text-xs text-brand-gris mt-1">{cat.description}</p>
                     </Link>
                 ))}
             </section>
 
-            {/* --- LISTA DE TEMAS (Autoservicio) --- */}
-            <section className="px-4 space-y-3">
-                <h2 className="text-lg font-bold text-gray-900 mb-4 px-1">Temas comunes</h2>
-                
-                {[
-                    { title: "Preguntas frecuentes", href: "/hc/preguntas-frecuentes", icon: RiChat1Line },
-                    { title: "Políticas de privacidad", href: "/hc/politicas-de-privacidad", icon: RiFileShieldLine },
-                ].map((item, i) => (
+            <section aria-labelledby="temas" className="space-y-3 mb-10">
+                <h2 id="temas" className="text-lg font-bold text-brand-charcoal mb-4 px-1">Temas comunes</h2>
+                {TEMAS.map((item) => (
                     <Link
-                        key={i}
+                        key={item.href}
                         href={item.href}
-                        className="flex items-center justify-between p-5 bg-white border border-gray-100 rounded-2xl group hover:bg-gray-50 transition-colors"
+                        className="group flex items-center justify-between p-5 bg-white border border-brand-silver-border rounded-2xl hover:bg-brand-silver-border/40 transition-colors"
                     >
                         <div className="flex items-center gap-4">
-                            <item.icon className="text-gray-400 group-hover:text-[var(--store-primary)]" size={20} />
-                            <span className="text-sm font-medium text-gray-700">{item.title}</span>
+                            <item.icon className="text-brand-gris group-hover:text-brand-charcoal" size={20} aria-hidden />
+                            <span className="text-sm font-medium text-brand-charcoal">{item.title}</span>
                         </div>
-                        <RiArrowRightSLine className="text-gray-300" size={20} />
+                        <RiArrowRightSLine className="text-brand-gris" size={20} aria-hidden />
                     </Link>
                 ))}
             </section>
 
-            {/* --- FOOTER DE SOPORTE DIRECTO --- */}
-            <footer className="mt-12 px-4 pb-10 text-center">
-                <div className="p-8 bg-gray-900 rounded-[2rem] text-white">
-                    <h3 className="text-lg font-bold mb-2">¿Todavía necesitas ayuda?</h3>
-                    <p className="text-sm text-gray-400 mb-6">Nuestro equipo de soporte está disponible para ti.</p>
-                    <Link
-                        href="/hc/contacto-y-soporte"
-                        className="inline-block bg-[var(--store-primary)] text-white px-8 py-3 rounded-full text-sm font-bold hover:brightness-110 transition-all"
-                    >
-                        Contáctanos
-                    </Link>
-                </div>
-            </footer>
+            <section className="p-8 bg-brand-charcoal text-white rounded-[2rem] text-center">
+                <h2 className="text-lg font-bold mb-2">¿Todavía necesitas ayuda?</h2>
+                <p className="text-sm text-brand-silver mb-6">Nuestro equipo de soporte está disponible de lunes a sábado.</p>
+                <Link
+                    href="/hc/contacto-y-soporte"
+                    className="inline-block bg-brand-action text-brand-charcoal px-8 py-3 rounded-full text-sm font-bold hover:brightness-95 transition"
+                >
+                    Contáctanos
+                </Link>
+            </section>
         </div>
     );
 }

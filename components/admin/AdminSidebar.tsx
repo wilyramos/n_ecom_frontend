@@ -31,7 +31,8 @@ import {
     FolderKanban,
     Settings2,
     Globe,
-    Truck
+    Truck,
+    CreditCard
 } from "lucide-react";
 
 type NavChild = { 
@@ -99,6 +100,7 @@ const navGroups: NavGroup[] = [
                 label: "Configuración",
                 children: [
                     { href: "/admin/users", label: "Usuarios", icon: Users },
+                    { href: "/admin/configuracion/pagos", label: "Pagos", icon: CreditCard },
                     { href: "/admin/attendance", label: "Asistencias", icon: FileText },
                 ],
             },

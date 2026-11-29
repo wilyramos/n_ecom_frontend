@@ -37,11 +37,13 @@ interface CheckoutClientProps {
   } | null;
   isAuth: boolean;
   token?: string;
+  /** Recargo de Mercado Pago en porcentaje (ej. 12). Viene de la configuración del panel admin */
+  mpRecargoPorcentaje: number;
+  /** true si Mercado Pago está habilitado y con credenciales en el admin */
+  mercadopagoDisponible: boolean;
 }
 
-const MP_SURCHARGE_RATE = 0.12;
-
-export default function CheckoutClient({ initialCustomerData, isAuth }: CheckoutClientProps) {
+export default function CheckoutClient({ initialCustomerData, isAuth, mpRecargoPorcentaje, mercadopagoDisponible }: CheckoutClientProps) {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { cart, total, clearCart } = useCartStore();
@@ -97,7 +99,7 @@ export default function CheckoutClient({ initialCustomerData, isAuth }: Checkout
 
   const shippingCost = deliveryMethod === 'shipping' ? 0 : 0;
   // El recargo se calcula sobre lo que se cobra por productos (con cupón), igual que en el servidor
-  const recargoFinanciero = paymentProvider === 'mercadopago' ? (total - descuentoCupon) * MP_SURCHARGE_RATE : 0;
+  const recargoFinanciero = paymentProvider === 'mercadopago' ? (total - descuentoCupon) * (mpRecargoPorcentaje / 100) : 0;
   // Pago en efectivo: S/ 100 de descuento por unidad de iPhone (solo si hay iPhone en el carrito)
   const tieneIphone = contarUnidadesIphone(cart) > 0;
 
@@ -369,7 +371,9 @@ export default function CheckoutClient({ initialCustomerData, isAuth }: Checkout
         );
         setIsSubmitting(false);
       } else if (formData.payment.provider === 'mercadopago' || formData.payment.provider === 'powerpay') {
-        clearCart();
+        // MercadoPago: el carrito se conserva hasta que el pago se confirme (success/pending lo vacían).
+        // Si el cliente cancela en MercadoPago o el pago falla, puede volver a intentarlo con su carrito.
+        if (formData.payment.provider !== 'mercadopago') clearCart();
         if (initPointUrl) {
           window.location.href = initPointUrl;
         } else {
@@ -427,7 +431,7 @@ export default function CheckoutClient({ initialCustomerData, isAuth }: Checkout
                 </div>
               </AccordionTrigger>
               <AccordionContent className="px-4 pb-6 pt-2 bg-white border-t border-neutral-100">
-                <OrderSummary />
+                <OrderSummary mpRecargoPorcentaje={mpRecargoPorcentaje} />
               </AccordionContent>
             </AccordionItem>
           </Accordion>
@@ -440,7 +444,7 @@ export default function CheckoutClient({ initialCustomerData, isAuth }: Checkout
               <ShippingInfo />
 
               <div>
-                <PaymentSelector showEfectivo={tieneIphone} />
+                <PaymentSelector showEfectivo={tieneIphone} mercadopagoDisponible={mercadopagoDisponible} />
                 {paymentProvider === 'powerpay' && (
                   <div className="mt-3">
                     <PowerpayCheckoutWidget total={totalFinalCalculado} />
@@ -521,7 +525,7 @@ export default function CheckoutClient({ initialCustomerData, isAuth }: Checkout
 
         <div className="hidden lg:flex w-full lg:w-[42%] bg-[#F5F5F7] justify-start">
           <div className="w-full max-w-md px-8 lg:pl-12 py-10 sticky top-[57px] h-fit">
-            <OrderSummary />
+            <OrderSummary mpRecargoPorcentaje={mpRecargoPorcentaje} />
           </div>
         </div>
       </div>

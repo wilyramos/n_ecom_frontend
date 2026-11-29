@@ -8,6 +8,7 @@ import {
     getAnalyticsConfig,
     getDaily,
     getOverview,
+    type DailyPoint,
 } from "@/src/services/vercel-analytics";
 
 const RANGE_DAYS = 7;
@@ -18,7 +19,7 @@ export default async function AnalyticsMiniChart() {
     if (!config.ok) {
         return (
             <Shell>
-                <p className="text-xs text-zinc-500">
+                <p className="text-xs text-brand-gris">
                     Analíticas sin configurar ({config.missing.join(", ")}).
                 </p>
             </Shell>
@@ -31,8 +32,6 @@ export default async function AnalyticsMiniChart() {
             getDaily(config, RANGE_DAYS),
         ]);
 
-        const max = Math.max(...daily.map((d) => d.pageviews), 1);
-
         return (
             <Shell>
                 <div className="grid grid-cols-2 gap-3">
@@ -40,31 +39,11 @@ export default async function AnalyticsMiniChart() {
                     <Stat icon={Users} label="Visitantes (7 días)" value={overview.visitors} />
                 </div>
 
-                <div className="mt-4 flex h-24 items-end gap-1.5" role="img" aria-label="Vistas por día, últimos 7 días">
+                <div className="mt-5">
                     {daily.length === 0 ? (
-                        <p className="w-full pb-8 text-center text-xs text-zinc-500">Sin visitas todavía.</p>
+                        <p className="py-8 text-center text-xs text-brand-gris">Sin visitas todavía.</p>
                     ) : (
-                        daily.map((d) => {
-                            // Los días sin visitas se quedan en 0; el resto tiene un mínimo para que se vea.
-                            const height = d.pageviews > 0 ? Math.max((d.pageviews / max) * 100, 4) : 0;
-                            // Vercel devuelve cada día como medianoche UTC: formatear en UTC evita
-                            // que en hora de Perú (UTC-5) se muestre el día anterior.
-                            const label = new Date(d.date).toLocaleDateString("es-PE", { weekday: "short", timeZone: "UTC" });
-                            return (
-                                // h-full: sin altura definida en la columna, el height % de la barra se resuelve a 0.
-                                <div key={d.date} className="group flex h-full min-w-0 flex-1 flex-col items-center gap-1">
-                                    <div className="relative w-full flex-1">
-                                        <div
-                                            className="absolute inset-x-0 bottom-0 rounded-t bg-indigo-500/80 transition group-hover:bg-indigo-600"
-                                            style={{ height: `${height}%` }}
-                                            title={`${d.pageviews} vistas · ${d.visitors} visitantes`}
-                                        />
-                                        <div className="absolute inset-x-0 bottom-0 h-px bg-zinc-200" />
-                                    </div>
-                                    <span className="text-[9px] capitalize text-zinc-400">{label}</span>
-                                </div>
-                            );
-                        })
+                        <MiniBars points={daily} />
                     )}
                 </div>
             </Shell>
@@ -72,22 +51,73 @@ export default async function AnalyticsMiniChart() {
     } catch {
         return (
             <Shell>
-                <p className="text-xs text-zinc-500">No se pudieron cargar las analíticas ahora mismo.</p>
+                <p className="text-xs text-brand-gris">No se pudieron cargar las analíticas ahora mismo.</p>
             </Shell>
         );
     }
 }
 
+/** Techo "redondo" para escalar las barras: 1, 2, 2.5, 5 o 10 × una potencia de 10. */
+function niceTop(max: number): number {
+    if (max <= 0) return 1;
+    const pow = 10 ** Math.floor(Math.log10(max));
+    for (const m of [1, 2, 2.5, 5, 10]) {
+        if (m * pow >= max) return m * pow;
+    }
+    return 10 * pow;
+}
+
+function MiniBars({ points }: { points: DailyPoint[] }) {
+    const top = niceTop(Math.max(...points.map((p) => p.pageviews)));
+
+    return (
+        <div className="flex h-28 items-end gap-2">
+            {points.map((p) => {
+                // Vercel devuelve cada día a medianoche UTC: formatear en UTC evita el desfase en Perú (UTC-5).
+                const dia = new Date(p.date).toLocaleDateString("es-PE", { weekday: "short", timeZone: "UTC" });
+                const fecha = new Date(p.date).toLocaleDateString("es-PE", { day: "2-digit", month: "2-digit", timeZone: "UTC" });
+                const height = (p.pageviews / top) * 100;
+
+                return (
+                    <div
+                        key={p.date}
+                        tabIndex={0}
+                        aria-label={`${dia} ${fecha}: ${p.pageviews} vistas, ${p.visitors} visitantes`}
+                        className="group relative flex h-full min-w-0 flex-1 flex-col justify-end gap-1.5 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-brand-action"
+                    >
+                        <div className="relative flex-1">
+                            <div
+                                className="absolute inset-x-0 bottom-0 rounded-t-[4px] bg-brand-charcoal transition-opacity group-hover:opacity-75 group-focus:opacity-75"
+                                style={{ height: `${height}%`, minHeight: p.pageviews > 0 ? 2 : 0 }}
+                            />
+                            <div className="absolute inset-x-0 bottom-0 h-px bg-brand-silver-border" />
+                            <div
+                                role="tooltip"
+                                className="pointer-events-none absolute left-1/2 z-10 hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-brand-charcoal px-2 py-1 text-[11px] text-white group-hover:block group-focus:block"
+                                style={{ bottom: `calc(${height}% + 6px)` }}
+                            >
+                                <span className="block text-brand-silver">{dia} {fecha}</span>
+                                <span className="font-semibold tabular-nums">{p.pageviews.toLocaleString("es-PE")} vistas</span>
+                            </div>
+                        </div>
+                        <span className="text-center text-[10px] capitalize text-brand-gris" aria-hidden>{dia}</span>
+                    </div>
+                );
+            })}
+        </div>
+    );
+}
+
 function Shell({ children }: { children: React.ReactNode }) {
     return (
-        <section className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm">
-            <div className="mb-3 flex items-center justify-between">
-                <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">Tráfico de la tienda</h2>
+        <section className="rounded-xl border border-brand-silver-border bg-white p-5">
+            <div className="mb-4 flex items-center justify-between">
+                <h2 className="text-sm font-semibold text-brand-charcoal">Tráfico de la tienda</h2>
                 <Link
                     href="/admin/analytics"
-                    className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:text-indigo-800"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-brand-charcoal underline-offset-4 hover:underline"
                 >
-                    Ver analíticas <ArrowUpRight className="h-3.5 w-3.5" />
+                    Ver analíticas <ArrowUpRight className="h-3.5 w-3.5" aria-hidden />
                 </Link>
             </div>
             {children}
@@ -97,11 +127,11 @@ function Shell({ children }: { children: React.ReactNode }) {
 
 function Stat({ icon: Icon, label, value }: { icon: React.ComponentType<{ className?: string }>; label: string; value: number }) {
     return (
-        <div className="rounded-lg border border-zinc-100 bg-zinc-50/60 p-3">
-            <div className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-wide text-zinc-500">
-                <Icon className="h-3 w-3" /> {label}
+        <div className="rounded-lg border border-brand-silver-border p-3">
+            <div className="flex items-center gap-1.5 text-[11px] font-medium text-brand-gris">
+                <Icon className="h-3 w-3" aria-hidden /> {label}
             </div>
-            <p className="mt-1 text-xl font-bold text-zinc-900">{value.toLocaleString("es-PE")}</p>
+            <p className="mt-1 text-xl font-bold tabular-nums text-brand-charcoal">{value.toLocaleString("es-PE")}</p>
         </div>
     );
 }

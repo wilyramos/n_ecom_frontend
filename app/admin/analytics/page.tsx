@@ -30,14 +30,17 @@ export default async function AdminAnalyticsPage({ searchParams }: Props) {
         <AdminPageWrapper
             title="Analíticas"
             actions={
-                <div className="flex items-center gap-1 rounded-lg border border-zinc-200 p-0.5">
+                <div className="flex items-center gap-1 rounded-lg border border-brand-silver-border p-0.5">
                     {RANGES.map((r) => (
                         <Link
                             key={r}
                             href={`/admin/analytics?range=${r}`}
+                            aria-current={range === r ? "page" : undefined}
                             className={cn(
-                                "rounded-md px-2.5 py-1 text-xs font-medium",
-                                range === r ? "bg-zinc-900 text-white" : "text-zinc-600 hover:bg-zinc-100"
+                                "rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
+                                range === r
+                                    ? "bg-brand-charcoal text-white"
+                                    : "text-brand-charcoal/70 hover:bg-brand-silver-border/50"
                             )}
                         >
                             Últimos {r} días
@@ -78,8 +81,8 @@ async function AnalyticsContent({ range }: { range: AnalyticsRange }) {
                     <Kpi icon={TrendingUp} label="Promedio diario (vistas)" value={avgDaily} />
                 </div>
 
-                <Panel title="Tendencia diaria">
-                    <DailyBars points={daily} />
+                <Panel title="Vistas por día" description={`Últimos ${range} días`}>
+                    <DailyChart points={daily} />
                 </Panel>
 
                 <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -97,7 +100,7 @@ async function AnalyticsContent({ range }: { range: AnalyticsRange }) {
                     </Panel>
                 </div>
 
-                <p className="text-[11px] text-zinc-500">
+                <p className="text-xs text-brand-gris">
                     Datos de producción de Vercel Web Analytics. Se actualizan cada 5 minutos.
                 </p>
             </div>
@@ -140,63 +143,177 @@ function SetupCard({ missing }: { missing: string[] }) {
 
 function Kpi({ icon: Icon, label, value }: { icon: React.ComponentType<{ className?: string }>; label: string; value: number }) {
     return (
-        <div className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm">
-            <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-zinc-500">
-                <Icon className="h-3.5 w-3.5" /> {label}
+        <div className="rounded-xl border border-brand-silver-border bg-white p-5">
+            <div className="flex items-center gap-2 text-xs font-medium text-brand-gris">
+                <Icon className="h-3.5 w-3.5" aria-hidden /> {label}
             </div>
-            <p className="mt-2 text-2xl font-bold text-zinc-900">{value.toLocaleString("es-PE")}</p>
+            <p className="mt-2 text-2xl font-bold tabular-nums text-brand-charcoal">{value.toLocaleString("es-PE")}</p>
         </div>
     );
 }
 
-function Panel({ title, children }: { title: string; children: React.ReactNode }) {
+function Panel({ title, description, children }: { title: string; description?: string; children: React.ReactNode }) {
     return (
-        <section className="rounded-xl border border-zinc-200 bg-white p-4 shadow-sm">
-            <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-zinc-700">{title}</h3>
+        <section className="rounded-xl border border-brand-silver-border bg-white p-5">
+            <header className="mb-4">
+                <h2 className="text-sm font-semibold text-brand-charcoal">{title}</h2>
+                {description && <p className="text-xs text-brand-gris">{description}</p>}
+            </header>
             {children}
         </section>
     );
 }
 
-function DailyBars({ points }: { points: DailyPoint[] }) {
-    if (points.length === 0) {
-        return <p className="py-8 text-center text-sm text-zinc-500">Sin visitas en este periodo.</p>;
+/** Techo "redondo" para el eje Y: 1, 2, 2.5, 5 o 10 × una potencia de 10. */
+function niceTop(max: number): number {
+    if (max <= 0) return 1;
+    const pow = 10 ** Math.floor(Math.log10(max));
+    for (const m of [1, 2, 2.5, 5, 10]) {
+        if (m * pow >= max) return m * pow;
     }
-    const max = Math.max(...points.map((p) => p.pageviews), 1);
+    return 10 * pow;
+}
+
+function formatFecha(iso: string, opciones: Intl.DateTimeFormatOptions): string {
+    // Vercel devuelve cada día a medianoche UTC: formatear en UTC evita desfases de un día.
+    return new Date(iso).toLocaleDateString("es-PE", { ...opciones, timeZone: "UTC" });
+}
+
+function DailyChart({ points }: { points: DailyPoint[] }) {
+    if (points.length === 0) {
+        return <p className="py-8 text-center text-sm text-brand-gris">Sin visitas en este periodo.</p>;
+    }
+
+    const max = Math.max(...points.map((p) => p.pageviews));
+    const top = niceTop(max);
+    const total = points.reduce((acc, p) => acc + p.pageviews, 0);
+    const avg = Math.round(total / points.length);
+    const peak = points.reduce((a, b) => (b.pageviews > a.pageviews ? b : a));
+    // Etiquetas espaciadas (máximo ~7) para que no se encimen; siempre se muestra la última fecha.
+    const labelEvery = Math.max(1, Math.ceil(points.length / 7));
+    const ticks = [top, top / 2, 0];
+
     return (
-        <div className="flex h-44 items-end gap-1" role="img" aria-label="Vistas por día">
-            {points.map((p) => {
-                // Los días sin visitas se quedan en 0; el resto tiene un mínimo para que se vea.
-                const height = p.pageviews > 0 ? Math.max((p.pageviews / max) * 100, 2) : 0;
-                // Vercel devuelve cada día como medianoche UTC: formatear en UTC evita desfases de un día.
-                const label = new Date(p.date).toLocaleDateString("es-PE", { day: "2-digit", month: "2-digit", timeZone: "UTC" });
-                return (
-                    // h-full: sin altura definida en la columna, el height % de la barra se resuelve a 0.
-                    <div key={p.date} className="group flex h-full min-w-0 flex-1 flex-col items-center gap-1">
-                        <div className="relative w-full flex-1">
+        <div className="space-y-4">
+            <dl className="flex flex-wrap gap-x-8 gap-y-2 text-xs">
+                <div>
+                    <dt className="text-brand-gris">Total del periodo</dt>
+                    <dd className="font-semibold tabular-nums text-brand-charcoal">{total.toLocaleString("es-PE")} vistas</dd>
+                </div>
+                <div>
+                    <dt className="text-brand-gris">Promedio por día</dt>
+                    <dd className="font-semibold tabular-nums text-brand-charcoal">{avg.toLocaleString("es-PE")} vistas</dd>
+                </div>
+                <div>
+                    <dt className="text-brand-gris">Día con más vistas</dt>
+                    <dd className="font-semibold tabular-nums text-brand-charcoal">
+                        {formatFecha(peak.date, { day: "2-digit", month: "2-digit" })} · {peak.pageviews.toLocaleString("es-PE")} vistas
+                    </dd>
+                </div>
+            </dl>
+
+            <div className="flex gap-3">
+                <div className="relative h-56 w-10 shrink-0 text-right text-[10px] tabular-nums text-brand-gris">
+                    {ticks.map((t) => (
+                        <span key={t} className="absolute right-0 -translate-y-1/2" style={{ bottom: `${(t / top) * 100}%` }}>
+                            {Math.round(t).toLocaleString("es-PE")}
+                        </span>
+                    ))}
+                </div>
+
+                <div className="min-w-0 flex-1">
+                    <div className="relative h-56">
+                        {ticks.map((t) => (
                             <div
-                                className="absolute inset-x-0 bottom-0 rounded-t bg-indigo-500/80 transition group-hover:bg-indigo-600"
-                                style={{ height: `${height}%` }}
-                                title={`${label}: ${p.pageviews} vistas, ${p.visitors} visitantes`}
+                                key={t}
+                                className="absolute inset-x-0 h-px bg-brand-silver-border"
+                                style={{ bottom: `${(t / top) * 100}%` }}
                             />
-                            <div className="absolute inset-x-0 bottom-0 h-px bg-zinc-200" />
+                        ))}
+
+                        <div className="relative flex h-full items-end gap-1">
+                            {points.map((p) => {
+                                const height = (p.pageviews / top) * 100;
+                                const fecha = formatFecha(p.date, { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric" });
+                                return (
+                                    <div
+                                        key={p.date}
+                                        tabIndex={0}
+                                        className="group relative flex h-full min-w-0 flex-1 items-end justify-center outline-none focus-visible:ring-2 focus-visible:ring-brand-action rounded-sm"
+                                        aria-label={`${fecha}: ${p.pageviews} vistas, ${p.visitors} visitantes`}
+                                    >
+                                        <div
+                                            className="w-full max-w-6 rounded-t-[4px] bg-brand-charcoal transition-opacity group-hover:opacity-75 group-focus:opacity-75"
+                                            style={{ height: `${height}%`, minHeight: p.pageviews > 0 ? 2 : 0 }}
+                                        />
+                                        <div
+                                            role="tooltip"
+                                            className="pointer-events-none absolute left-1/2 z-10 hidden -translate-x-1/2 whitespace-nowrap rounded-md bg-brand-charcoal px-2.5 py-1.5 text-[11px] text-white group-hover:block group-focus:block"
+                                            style={{ bottom: `calc(${height}% + 6px)` }}
+                                        >
+                                            <span className="block text-brand-silver">{fecha}</span>
+                                            <span className="font-semibold tabular-nums">{p.pageviews.toLocaleString("es-PE")} vistas</span>
+                                            <span className="text-brand-silver"> · {p.visitors.toLocaleString("es-PE")} visitantes</span>
+                                        </div>
+                                    </div>
+                                );
+                            })}
                         </div>
-                        <span className="text-[9px] text-zinc-400">{label}</span>
                     </div>
-                );
-            })}
+
+                    <div className="mt-2 flex gap-1 text-[10px] tabular-nums text-brand-gris">
+                        {points.map((p, i) => {
+                            const esUltimo = i === points.length - 1;
+                            const mostrar = i % labelEvery === 0 || esUltimo;
+                            return (
+                                <span key={p.date} className="min-w-0 flex-1 text-center" aria-hidden>
+                                    {mostrar && formatFecha(p.date, { day: "2-digit", month: "2-digit" })}
+                                </span>
+                            );
+                        })}
+                    </div>
+                </div>
+            </div>
+
+            <details className="group text-xs">
+                <summary className="cursor-pointer select-none font-medium text-brand-charcoal underline-offset-4 hover:underline">
+                    Ver datos por día
+                </summary>
+                <div className="mt-3 max-h-64 overflow-auto rounded-md border border-brand-silver-border">
+                    <table className="w-full">
+                        <thead className="sticky top-0 bg-white text-left text-brand-gris">
+                            <tr className="border-b border-brand-silver-border">
+                                <th className="px-3 py-1.5 font-medium">Fecha</th>
+                                <th className="px-3 py-1.5 text-right font-medium">Vistas</th>
+                                <th className="px-3 py-1.5 text-right font-medium">Visitantes</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {[...points].reverse().map((p) => (
+                                <tr key={p.date} className="border-b border-brand-silver-border/60 last:border-0">
+                                    <td className="px-3 py-1.5 text-brand-charcoal">
+                                        {formatFecha(p.date, { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric" })}
+                                    </td>
+                                    <td className="px-3 py-1.5 text-right tabular-nums">{p.pageviews.toLocaleString("es-PE")}</td>
+                                    <td className="px-3 py-1.5 text-right tabular-nums">{p.visitors.toLocaleString("es-PE")}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            </details>
         </div>
     );
 }
 
 function RankTable({ rows, labelHeader }: { rows: TopRow[]; labelHeader: string }) {
     if (rows.length === 0) {
-        return <p className="py-6 text-center text-xs text-zinc-500">Sin datos.</p>;
+        return <p className="py-6 text-center text-xs text-brand-gris">Sin datos.</p>;
     }
     return (
         <table className="w-full text-xs">
             <thead>
-                <tr className="border-b border-zinc-200 text-left text-zinc-500">
+                <tr className="border-b border-brand-silver-border text-left text-brand-gris">
                     <th className="py-1.5 font-medium">{labelHeader}</th>
                     <th className="py-1.5 text-right font-medium">Vistas</th>
                     <th className="py-1.5 text-right font-medium">Visitantes</th>
@@ -204,8 +321,8 @@ function RankTable({ rows, labelHeader }: { rows: TopRow[]; labelHeader: string 
             </thead>
             <tbody>
                 {rows.map((row) => (
-                    <tr key={row.key} className="border-b border-zinc-100 last:border-0">
-                        <td className="max-w-[240px] truncate py-1.5 text-zinc-800" title={row.key}>{row.key}</td>
+                    <tr key={row.key} className="border-b border-brand-silver-border/60 last:border-0">
+                        <td className="max-w-[240px] truncate py-1.5 text-brand-charcoal" title={row.key}>{row.key}</td>
                         <td className="py-1.5 text-right tabular-nums">{row.pageviews.toLocaleString("es-PE")}</td>
                         <td className="py-1.5 text-right tabular-nums">{row.visitors.toLocaleString("es-PE")}</td>
                     </tr>

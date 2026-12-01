@@ -210,7 +210,7 @@ export default function ProductCard({ product }: { product: TApiProduct }) {
                                 )}
 
                                 {/* Precio Actual */}
-                                <span className="text-base md:text-[19px] font-extrabold tracking-tight text-brand-black">
+                                <span className="text-sm md:text-[16px] font-bold text-brand-charcoal">
                                     S/ {precio.toFixed(2)}
                                 </span>
                             </div>

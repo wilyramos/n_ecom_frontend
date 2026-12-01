@@ -10,14 +10,24 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { TApiProduct } from "@/src/schemas";
 import { MdOutlineImageNotSupported } from "react-icons/md";
 import AddToCartButton from "./AddToCartButton";
+import { usePagosConfig } from "@/src/components/pagos/PagosConfigContext";
+
+// Cuotas sin intereses: solo se muestran en productos de más de S/ 500
+const CUOTAS_MIN_PRECIO = 500;
+const CUOTAS_SIN_INTERESES = 12;
 
 export default function ProductCard({ product }: { product: TApiProduct }) {
     const searchParams = useSearchParams();
     const [currentIndex, setCurrentIndex] = useState(0);
     const [previewImages, setPreviewImages] = useState<string[]>(product.imagenes ?? []);
     const [startX, setStartX] = useState<number | null>(null);
+    const { mpRecargoPorcentaje, mercadopagoDisponible } = usePagosConfig();
 
     const precio = product.precio ?? 0;
+
+    // Misma simulación que el detalle del producto: precio + recargo de Mercado Pago, entre las cuotas
+    const showCuotas = mercadopagoDisponible && precio > CUOTAS_MIN_PRECIO;
+    const cuotaMensual = (precio * (1 + mpRecargoPorcentaje / 100)) / CUOTAS_SIN_INTERESES;
 
     // --- LÓGICA DE COLORES ---
     const uniqueColors = useMemo(() => {
@@ -204,6 +214,12 @@ export default function ProductCard({ product }: { product: TApiProduct }) {
                                     S/ {precio.toFixed(2)}
                                 </span>
                             </div>
+
+                            {showCuotas && (
+                                <p className="mt-0.5 text-[10px] md:text-[11px] text-brand-gris leading-snug">
+                                    Hasta {CUOTAS_SIN_INTERESES} cuotas de S/ {cuotaMensual.toFixed(2)} sin intereses
+                                </p>
+                            )}
 
                             <div className="mt-3">
                                 <AddToCartButton product={product} />

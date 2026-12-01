@@ -71,7 +71,7 @@ export default function ProductCard({ product }: ProductCardProps) {
                     </div>
 
                     {/* Título: Altura fija para alineación en grids */}
-                    <h3 className="text-[15px] leading-snug font-semibold text-[var(--store-text)] line-clamp-2 min-h-[2.5rem] mb-2 group-hover:text-[var(--store-primary)] transition-colors">
+                    <h3 className="text-[14px] leading-snug font-semibold text-[var(--store-text)] line-clamp-2 min-h-[2.5rem] mb-2 group-hover:text-[var(--store-primary)] transition-colors">
                         {nombre}
                     </h3>
 

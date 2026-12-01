@@ -94,11 +94,9 @@ export default function PaymentSelector({ showEfectivo = false, mercadopagoDispo
                 >
                   {field.value === 'powerpay' && <div className="w-1.5 h-1.5 bg-white rounded-full" />}
                 </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-medium text-neutral-900">Powerpay
-                    <span className="ml-1 text-[10px] font-normal text-neutral-500">(Pagos en cuotas)</span>
-                  </span>
-
+                <div className="flex flex-col">
+                  <span className="text-xs font-medium text-neutral-900">Powerpay</span>
+                  <span className="text-[10px] font-normal text-neutral-500">3 cuotas sin intereses con cualquier tarjeta de crédito</span>
                 </div>
               </div>
 

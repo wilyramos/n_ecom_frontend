@@ -6,6 +6,8 @@ import WhatsappButton from "@/components/home/WhatsappButton";
 import NavBar from "@/components/navigation/NavBar";
 import ScrollToTop from "@/components/navigation/ScrollToTop";
 import PowerpayHeader from "@/src/components/powerpay/PowerpayHeader";
+import { PagosConfigProvider } from "@/src/components/pagos/PagosConfigContext";
+import { obtenerConfiguracionPagos } from "@/src/modules/configuracion/services/configuracion.service";
 
 const BASE_URL = "https://www.neoshopimportaciones.com";
 const DEFAULT_IMAGE = `${BASE_URL}/miniaturagris.png`;
@@ -44,13 +46,20 @@ export const metadata: Metadata = {
     },
 };
 
-export default function StoreLayout({
+export default async function StoreLayout({
     children,
 }: {
     children: ReactNode;
 }) {
+    const configPagos = await obtenerConfiguracionPagos();
+
     return (
-        <>
+        <PagosConfigProvider
+            value={{
+                mpRecargoPorcentaje: configPagos.mpRecargoPorcentaje,
+                mercadopagoDisponible: configPagos.mercadopagoDisponible,
+            }}
+        >
             <ScrollToTop />
             <PowerpayHeader />
             <section className="flex min-h-screen flex-col">
@@ -61,6 +70,6 @@ export default function StoreLayout({
                 <Footer />
             </section>
             <WhatsappButton />
-        </>
+        </PagosConfigProvider>
     );
 }

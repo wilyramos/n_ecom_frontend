@@ -217,7 +217,7 @@ export default function ProductCard({ product }: { product: TApiProduct }) {
 
                             {showCuotas && (
                                 <p className="mt-0.5 text-[10px] md:text-[11px] text-brand-gris leading-snug">
-                                    Hasta {CUOTAS_SIN_INTERESES} cuotas de S/ {cuotaMensual.toFixed(2)} sin intereses
+                                    Hasta {CUOTAS_SIN_INTERESES} cuotas de <span className="font-bold text-brand-black">S/ {cuotaMensual.toFixed(2)}</span> sin intereses
                                 </p>
                             )}
 

@@ -6,8 +6,9 @@ import { useEffect, useState } from 'react';
 import { useCartStore } from '@/src/store/cartStore';
 import { IPedido } from '@/src/modules/checkout/types/pedido.types';
 import Link from 'next/link';
-import { Clock, ShoppingBag, MapPin, User, ReceiptText, CreditCard, Zap, Copy, RefreshCw, Banknote } from 'lucide-react';
+import { Clock, ShoppingBag, MapPin, User, ReceiptText, CreditCard, Zap, Copy, RefreshCw, Banknote, MessageCircle } from 'lucide-react';
 import { toast } from 'sonner';
+import { routes } from '@/lib/routes';
 
 // --- Subcomponentes de UI (Diseño de Ticket) ---
 
@@ -85,6 +86,13 @@ export default function PendingClient({ order }: PendingClientProps) {
       return '';
     }
   };
+
+  // Mensaje prellenado para que el cliente lo envíe por WhatsApp y coordine el pago en efectivo
+  const whatsappUrl = routes.whatsappMensaje(
+    `Hola, soy ${customerProfile.nombre}. Acabo de registrar mi pedido #${order.orderNumber} ` +
+      `por ${formatCurrency(order.totalPrice || 0)} y elegí pagar en efectivo. ` +
+      `¿Me pueden confirmar los pasos para el pago y la entrega? ¡Gracias!`
+  );
 
   const copyToClipboard = () => {
     if (order.payment?.paymentCode) {
@@ -284,6 +292,17 @@ export default function PendingClient({ order }: PendingClientProps) {
 
         {/* --- Botones de Acción --- */}
         <div className="mt-6 flex flex-col gap-3 px-2">
+          {isEfectivo && (
+            <a
+              href={whatsappUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full flex items-center justify-center gap-2 h-12 bg-[#25D366] hover:bg-[#1ebe5a] text-white rounded-xl text-sm font-medium transition-all shadow-md hover:shadow-lg"
+            >
+              <MessageCircle size={16} /> Enviar mensaje por WhatsApp
+            </a>
+          )}
+
           <Link
             href={`/checkout-result/verifying?orderNumber=${order.orderNumber}`}
             className="w-full flex items-center justify-center gap-2 h-12 bg-neutral-900 hover:bg-black text-white rounded-xl text-sm font-medium transition-all shadow-md hover:shadow-lg"

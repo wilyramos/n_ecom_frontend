@@ -24,6 +24,9 @@ export const routes = {
     // Para un producto específico
     product: (slug: string) => `/productos/${slug}`,
     
+    // Enlace de WhatsApp con un mensaje ya escrito (p. ej. confirmar un pedido en efectivo)
+    whatsappMensaje: (mensaje: string) => `https://wa.me/51902900653?text=${encodeURIComponent(mensaje)}`,
+
     // Para contacto
     whatsapp: (productName?: string) => {
         const phone = "51902900653"; // Tu número

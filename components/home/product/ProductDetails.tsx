@@ -27,11 +27,15 @@ import {
 
 type Props = {
   producto: ProductWithCategoryResponse;
+  /** Recargo de Mercado Pago (%) del admin; se usa para simular las cuotas sin mostrar el porcentaje */
+  mpRecargoPorcentaje: number;
+  /** true si Mercado Pago está habilitado y con credenciales (solo entonces se ofrecen cuotas) */
+  mercadopagoDisponible: boolean;
 };
 
 const MAX_VISIBLE_OPTIONS = 10;
 
-export default function ProductDetails({ producto }: Props) {
+export default function ProductDetails({ producto, mpRecargoPorcentaje, mercadopagoDisponible }: Props) {
   const searchParams = useSearchParams();
   const [selectedAttributes, setSelectedAttributes] = useState<Record<string, string>>({});
   const [selectedVariant, setSelectedVariant] = useState<TApiVariant | null>(null);
@@ -158,15 +162,15 @@ export default function ProductDetails({ producto }: Props) {
 
   return (
     <>
-      <article className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-12 gap-6 max-w-7xl mx-auto bg-background px-4 py-4 rounded-lg">
+      <article className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-12 gap-6 lg:gap-10 max-w-7xl mx-auto bg-background px-4 md:px-6 pt-4 pb-28 md:pb-10 rounded-lg">
         {/* Imagen y Carrusel */}
-        <div className="lg:col-span-7 w-full">
+        <div className="lg:col-span-7 w-full lg:sticky lg:top-24 self-start">
           <ImagenesProductoCarousel images={variantImages} productName={producto.nombre} />
         </div>
 
         {/* Detalles del Producto */}
-        <section className="lg:col-span-5 flex flex-col space-y-2 min-w-0 w-full">
-          <header className="space-y-1.5 pb-2">
+        <section className="lg:col-span-5 flex flex-col gap-6 min-w-0 w-full">
+          <header className="space-y-2">
             <div className="flex items-center justify-between gap-2 flex-wrap text-xs tracking-wide uppercase font-medium">
               <div className="flex items-center gap-1 text-brand-gris">
                 {producto.brand && (
@@ -204,13 +208,13 @@ export default function ProductDetails({ producto }: Props) {
               </div>
             )}
 
-            <div className="flex items-center gap-3 pt-2 flex-wrap">
-              {stock === 0 && (
+            {stock === 0 && (
+              <div className="flex items-center gap-3 flex-wrap">
                 <span className="text-xs font-medium text-brand-charcoal bg-brand-silver-border px-2.5 py-1 rounded-sm">
                   Sin stock
                 </span>
-              )}
-            </div>
+              </div>
+            )}
           </header>
 
           {/* Precios: tarjeta de precio, PowerPay y efectivo (iPhone) */}
@@ -220,17 +224,19 @@ export default function ProductDetails({ producto }: Props) {
             esDesde={precioSinSeleccion}
             categoriaNombre={producto.categoria?.nombre}
             categoriaSlug={producto.categoria?.slug}
+            mpRecargoPorcentaje={mpRecargoPorcentaje}
+            mercadopagoDisponible={mercadopagoDisponible}
           />
 
           {/* Variantes y Atributos */}
-          <div className="space-y-3">
+          <div className="space-y-5">
             {Object.entries(allAttributes).map(([key]) => {
               const availableValues = getAvailableValues(key);
               const isColor = key.toLowerCase() === "color";
               const useDropdown = !isColor && availableValues.length > MAX_VISIBLE_OPTIONS;
 
               return (
-                <fieldset key={key} className="space-y-2">
+                <fieldset key={key} className="space-y-2.5">
                   <legend className="text-xs font-semibold tracking-wide uppercase text-brand-gris">
                     {key}:{" "}
                     {selectedAttributes[key] && (
@@ -354,7 +360,7 @@ export default function ProductDetails({ producto }: Props) {
           </div>
 
           {/* Información y Confianza */}
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-3">
             {/* Tarjeta de Garantía (configurable por producto desde el admin) */}
             {producto.mostrarGarantia !== false && (
             <div className="flex items-center justify-between p-3 rounded-xl border border-brand-silver-border bg-background">
@@ -389,12 +395,12 @@ export default function ProductDetails({ producto }: Props) {
 
           {/* Productos Complementarios */}
           {tieneComplementarios && (
-            <div className="pt-4">
+            <div className="pt-6 border-t border-brand-silver-border">
               <div className="flex items-center gap-2 mb-3">
                 <h2 className="text-sm md:text-base font-semibold text-brand-charcoal">
                   Complementa tu compra
                 </h2>
-                <span className="text-[10px] font-bold uppercase bg-destructive text-destructive-foreground px-2 py-0.5 rounded-sm">
+                <span className="text-[10px] font-bold uppercase bg-destructive text-white px-2 py-0.5 rounded-sm">
                   Hasta 20% Dcto
                 </span>
               </div>

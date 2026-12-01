@@ -5,6 +5,7 @@ import Breadcrumbs from '@/components/ui/Breadcrumbs';
 import RecentViewed from '@/components/home/product/RecentViewed';
 import type { ProductWithCategoryResponse } from '@/src/schemas';
 import { routes } from "@/lib/routes";
+import { obtenerConfiguracionPagos } from '@/src/modules/configuracion/services/configuracion.service';
 
 type Props = {
     producto: ProductWithCategoryResponse;
@@ -52,6 +53,8 @@ export default async function ProductPageServer({ producto }: Props) {
         });
     }
 
+    const configPagos = await obtenerConfiguracionPagos();
+
     return (
         <>
             <section className="container mx-auto px-2 md:px-6 pt-1">
@@ -62,16 +65,20 @@ export default async function ProductPageServer({ producto }: Props) {
 
                 <div className="flex flex-col lg:flex-row md:gap-10">
                     <div className="w-full">
-                        <ProductDetails producto={producto} />
+                        <ProductDetails
+                            producto={producto}
+                            mpRecargoPorcentaje={configPagos.mpRecargoPorcentaje}
+                            mercadopagoDisponible={configPagos.mercadopagoDisponible}
+                        />
                     </div>
                 </div>
             </section>
 
-            <section className="container mx-auto px-4 md:px-6 py-4">
+            <section className="container mx-auto px-4 md:px-6 py-10 border-t border-brand-silver-border">
                 <ProductosRelated slug={producto.slug} />
             </section>
 
-            <section className="container mx-auto px-4 md:px-6 py-4">
+            <section className="container mx-auto px-4 md:px-6 pb-12">
                 <RecentViewed currentProduct={producto} />
             </section>
         </>

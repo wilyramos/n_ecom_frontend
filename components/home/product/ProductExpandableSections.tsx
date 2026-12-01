@@ -31,16 +31,15 @@ export default function ProductExpandableSections({ producto }: Props) {
   if (!hasDescripcion && !hasSpecs) return null;
 
   return (
-    <Accordion type="multiple" className="w-full space-y-2 bg-background pt-2 cursor-pointer">
+    <Accordion type="multiple" className="w-full border-t border-brand-silver-border">
       {hasDescripcion && (
-        <AccordionItem value="info" className=" overflow-hidden px-1 cursor-pointer">
+        <AccordionItem value="info" className="border-b border-brand-silver-border">
           <AccordionTrigger className="hover:no-underline group py-4">
-            
             <span className="text-sm font-semibold tracking-tight text-brand-charcoal">
               Información del producto
             </span>
           </AccordionTrigger>
-          <AccordionContent className="pb-6 pt-2 px-4">
+          <AccordionContent className="pb-5 pt-1">
             <div 
               className="prose prose-sm max-w-none text-brand-charcoal text-sm leading-relaxed"
               dangerouslySetInnerHTML={{ __html: descripcionRaw }}
@@ -50,13 +49,13 @@ export default function ProductExpandableSections({ producto }: Props) {
       )}
 
       {hasSpecs && (
-        <AccordionItem value="specs" className=" overflow-hidden px-1">
-          <AccordionTrigger className="hover:no-underline group px-4 py-4">
+        <AccordionItem value="specs" className="border-b border-brand-silver-border">
+          <AccordionTrigger className="hover:no-underline group py-4">
             <span className="text-sm font-semibold tracking-tight text-brand-charcoal">
               Especificaciones técnicas
             </span>
           </AccordionTrigger>
-          <AccordionContent className="pb-6 pt-2 px-4">
+          <AccordionContent className="pb-5 pt-1">
             <div className="flex flex-col gap-6 w-full">
               {specsArray.length > 0 && (
                 <div className="w-full overflow-hidden border border-brand-silver-border rounded-lg bg-background">

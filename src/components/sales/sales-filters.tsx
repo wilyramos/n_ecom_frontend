@@ -120,7 +120,7 @@ export function SalesFilters() {
                             months={1}
                             direction="vertical"
                             locale={es}
-                            rangeColors={["#a7c7aa"]}
+                            rangeColors={["#808080"]}
                             className="text-sm bg-popover text-popover-foreground"
                             editableDateInputs={true}
                         />

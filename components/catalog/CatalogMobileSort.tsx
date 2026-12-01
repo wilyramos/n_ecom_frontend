@@ -39,7 +39,7 @@ export default function CatalogMobileSort() {
           text-xs font-medium text-brand-gris
           transition-colors duration-150
           hover:border-brand-gris
-          focus:outline-none focus:border-brand-action focus:ring-2 focus:ring-brand-action-muted
+          focus:outline-none focus:border-brand-action focus:ring-2 focus:ring-brand-gris/30
         "
       >
         {SORT_OPTIONS.map((option) => (

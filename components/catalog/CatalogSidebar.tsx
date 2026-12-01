@@ -215,7 +215,7 @@ export default function CatalogSidebar({ filters }: Props) {
                                             className={cn(
                                                 "flex items-center justify-between px-4 py-2 text-xs border rounded-3xl transition-all duration-200 font-medium text-left",
                                                 active
-                                                    ? "bg-[var(--color-brand-action-muted)] border-[var(--color-brand-action)] text-[var(--color-brand-charcoal)] font-semibold"
+                                                    ? "bg-brand-gris/15 border-[var(--color-brand-action)] text-[var(--color-brand-charcoal)] font-semibold"
                                                     : "border-border-default bg-surface-primary text-brand-gris hover:border-brand-gris"
                                             )}
                                         >

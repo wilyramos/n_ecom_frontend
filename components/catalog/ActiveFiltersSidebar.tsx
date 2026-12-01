@@ -83,7 +83,7 @@ export default function ActiveFiltersSidebar({ compact = false }: Props) {
                 {activeFilters.map(({ type, key, value, displayValue }) => (
                     <div
                         key={`${type}-${key}-${value}`}
-                        className="inline-flex items-center gap-2 px-3 py-1.5 text-xs rounded-full bg-[var(--color-brand-action-muted)] border border-[var(--color-brand-action)]/30 text-[var(--color-brand-charcoal)]"
+                        className="inline-flex items-center gap-2 px-3 py-1.5 text-xs rounded-full bg-brand-gris/15 border border-[var(--color-brand-action)]/30 text-[var(--color-brand-charcoal)]"
                     >
                         <span className="font-semibold capitalize text-[11px]">{displayValue}</span>
                         <button

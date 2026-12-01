@@ -116,7 +116,7 @@ export default function CatalogMobileFilters({ filters }: Props) {
                                     p-1
                                     rounded-full
                                     text-brand-charcoal
-                                    hover:bg-brand-action-muted
+                                    hover:bg-brand-gris/15
                                     transition-colors
                                 "
                             >
@@ -152,7 +152,7 @@ export default function CatalogMobileFilters({ filters }: Props) {
                                             text-left
                                             select-none
                                             ${isActive
-                                                ? "bg-brand-action-muted text-brand-charcoal border-brand-action font-semibold"
+                                                ? "bg-brand-gris/15 text-brand-charcoal border-brand-action font-semibold"
                                                 : "bg-background text-brand-charcoal border-brand-silver-border hover:border-brand-gris"
                                             }
                                         `}

@@ -151,7 +151,7 @@ export default function OrderSummary({ mpRecargoPorcentaje }: { mpRecargoPorcent
 
         {paymentProvider === 'mercadopago' && recargoFinanciero > 0 && (
           <div className="flex justify-between text-neutral-600">
-            <span>Recargo Mercado Pago ({mpRecargoPorcentaje}%)</span>
+            <span>Recargo Mercado Pago</span>
             <span className="font-medium text-neutral-900 tabular-nums">
               S/ {recargoFinanciero.toFixed(2)}
             </span>

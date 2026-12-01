@@ -161,8 +161,8 @@ export default function PaymentSelector({ showEfectivo = false, mercadopagoDispo
                 </div>
               </div>
 
-              <div className="h-5 w-14 relative flex items-center justify-center">
-                <Image src="/payments/mercadopago.png" alt="Mercado Pago" width={52} height={16} className="object-contain" />
+              <div className="h-9 w-28 relative flex items-center justify-center">
+                <Image src="/payments/mercadopago.png" alt="Mercado Pago" width={112} height={42} className="h-9 w-auto object-contain" />
               </div>
             </label>
             )}

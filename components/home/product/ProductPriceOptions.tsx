@@ -16,7 +16,7 @@ import PaymentMethods from "../PaymentMethods";
 const CASH_DISCOUNT_IPHONE = 100;
 
 // Planes de cuotas sin intereses que se pueden simular (la opción por defecto es la última)
-const PLAN_CUOTAS = [3, 6, 12] as const;
+const PLAN_CUOTAS = [6, 9, 12] as const;
 const CUOTAS_POR_DEFECTO = 12;
 
 type Props = {

@@ -4,6 +4,7 @@
 import { useState, useTransition } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { TAdvertisement, AD_LAYOUT_LABELS } from "@/src/schemas/advertisement.schema";
+import type { Pagination } from "@/src/schemas/pagination.schema";
 import { toggleAdStatusAction, deleteAdvertisementAction } from "@/actions/advertisement-actions";
 import { Edit2, Trash2, Calendar, Eye, EyeOff, ExternalLink, ImageIcon } from "lucide-react";
 import Link from "next/link";
@@ -20,12 +21,7 @@ import { AdminTablePagination } from "@/src/components/admin/layout/admin-table-
 
 interface AdvertisementTableListProps {
   initialAds: TAdvertisement[];
-  pagination: {
-    currentPage: number;
-    totalPages: number;
-    pageSize: number;
-    totalItems: number;
-  };
+  pagination: Pagination;
 }
 
 export default function AdvertisementTableList({
@@ -244,10 +240,10 @@ export default function AdvertisementTableList({
 
       <div className="w-full shrink-0 border-t border-zinc-200/80">
         <AdminTablePagination
-          currentPage={pagination.currentPage}
+          currentPage={pagination.page}
           totalPages={pagination.totalPages}
-          pageSize={pagination.pageSize}
-          totalItems={pagination.totalItems}
+          pageSize={pagination.limit}
+          totalItems={pagination.total}
           onPageChange={(p) => updateUrlParams({ page: p })}
           onPageSizeChange={(s) => updateUrlParams({ limit: s, page: 1 })}
         />

@@ -34,8 +34,8 @@ export default async function AdminAdvertisementsPage({ searchParams }: PageProp
     const res = await AdvertisementService.getAllPaginated(page, limit, session.token);
 
     const advertisements = res?.data || [];
-    const total = Number(res?.meta?.total ?? 0);
-    const totalPages = Math.max(1, Number(res?.meta?.pages ?? 1));
+    const pagination = res?.pagination ?? { total: 0, page, limit, totalPages: 1 };
+    const total = pagination.total;
 
     return (
         <AdminPageContainer maxWidth="default" padding="default" spacing="compact">
@@ -60,22 +60,17 @@ export default async function AdminAdvertisementsPage({ searchParams }: PageProp
                 </Link>
             </AdminActionBar>
 
-            <AdminCardWrapper padding="none" className="border-zinc-200/80 shadow-2xs">
-                <AdvertisementFiltersComponent
-                    filters={{
-                        layout: layoutFilter,
-                        isActive: params.isActive,
-                    }}
-                />
+            <AdvertisementFiltersComponent
+                filters={{
+                    layout: layoutFilter,
+                    isActive: params.isActive,
+                }}
+            />
 
+            <AdminCardWrapper padding="none" className="border-zinc-200/80 shadow-2xs">
                 <AdvertisementTableList
                     initialAds={advertisements}
-                    pagination={{
-                        currentPage: page,
-                        totalPages,
-                        pageSize: limit,
-                        totalItems: total,
-                    }}
+                    pagination={pagination}
                 />
             </AdminCardWrapper>
         </AdminPageContainer>

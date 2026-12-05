@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { paginatedResponseSchema } from "./pagination.schema";
 
 // ============================================================================
 // ── ENUMS DE CONTROL (Espejo del Backend)
@@ -187,15 +188,8 @@ export const AdListApiResponseSchema = z.preprocess((val) => {
 
 export type AdListApiResponse = z.infer<typeof AdListApiResponseSchema>;
 
-export const AdPaginatedApiResponseSchema = z.object({
+export const AdPaginatedApiResponseSchema = paginatedResponseSchema(AdvertisementSchema).extend({
     ok: z.boolean(),
-    data: z.array(AdvertisementSchema),
-    meta: z.object({
-        total: z.number(),
-        page: z.number(),
-        pages: z.number(),
-        limit: z.number(),
-    }),
 });
 
 export type AdPaginatedApiResponse = z.infer<typeof AdPaginatedApiResponseSchema>;

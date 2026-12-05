@@ -34,15 +34,11 @@ export default async function AdminPagesPage({ searchParams }: PageProps) {
         limit,
     });
 
-    const res = await PageService.getAllPages(queryParsed);
+    const res = await PageService.getAllPages({ ...queryParsed, isActive: params.isActive });
 
     const pagesData = res?.data || [];
     const pagination = res?.pagination ?? { total: 0, page, limit, totalPages: 1 };
 
-    // El backend no filtra por isActive: se filtra la página actual en el servidor
-    const filteredPages = params.isActive
-        ? pagesData.filter(p => String(p.isActive) === params.isActive)
-        : pagesData;
 
     return (
         <AdminPageContainer maxWidth="default" padding="default" spacing="compact">
@@ -74,7 +70,7 @@ export default async function AdminPagesPage({ searchParams }: PageProps) {
             />
 
             <AdminCardWrapper padding="none" className="border-zinc-200/80 shadow-2xs">
-                <PageTableList initialPages={filteredPages} />
+                <PageTableList initialPages={pagesData} />
                 <SectionPaginationWrapper pagination={pagination} />
             </AdminCardWrapper>
         </AdminPageContainer>

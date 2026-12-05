@@ -53,13 +53,14 @@ export const PageService = {
         return validated.data;
     },
 
-    getAllPages: async (query: PagesQuery): Promise<{ data: Page[]; pagination: Pagination }> => {
+    getAllPages: async (query: PagesQuery & { isActive?: string }): Promise<{ data: Page[]; pagination: Pagination }> => {
         const token = await getTokenOptional();
         if (!token) throw new Error("Acceso denegado. Token no suministrado.");
 
         const params = new URLSearchParams();
         if (query.page) params.set("page", String(query.page));
         if (query.limit) params.set("limit", String(query.limit));
+        if (query.isActive === "true" || query.isActive === "false") params.set("isActive", query.isActive);
 
         const res = await fetch(`${API_URL}/pages/admin?${params}`, {
             method: "GET",

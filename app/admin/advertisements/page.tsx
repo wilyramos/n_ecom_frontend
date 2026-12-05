@@ -31,7 +31,10 @@ export default async function AdminAdvertisementsPage({ searchParams }: PageProp
 
     const layoutFilter = params.layout?.trim() as AdLayout | undefined;
 
-    const res = await AdvertisementService.getAllPaginated(page, limit, session.token);
+    const res = await AdvertisementService.getAllPaginated(page, limit, session.token, {
+        layout: layoutFilter,
+        isActive: params.isActive,
+    });
 
     const advertisements = res?.data || [];
     const pagination = res?.pagination ?? { total: 0, page, limit, totalPages: 1 };

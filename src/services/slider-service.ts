@@ -13,6 +13,7 @@ export interface AdminFilters {
     limit?: number;
     isActive?: boolean;
     search?: string;
+    layout?: string;
 }
 
 export interface PaginatedResult {
@@ -69,6 +70,7 @@ export const SliderService = {
         if (filters.limit)                  params.append("limit",    filters.limit.toString());
         if (filters.isActive !== undefined) params.append("isActive", filters.isActive.toString());
         if (filters.search)                 params.append("search",   filters.search);
+        if (filters.layout)                 params.append("layout",   filters.layout);
 
         const res = await fetch(`${BASE_URL}?${params.toString()}`, {
             headers: await authHeaders(),

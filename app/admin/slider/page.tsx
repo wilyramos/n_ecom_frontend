@@ -27,6 +27,7 @@ export default async function SliderPage({ searchParams }: PageProps) {
     const page   = Math.max(1, Number(params.page ?? 1));
     const limit  = Math.max(1, Number(params.limit ?? 10));
     const search = params.search?.trim() || undefined;
+    const layout = params.layout?.trim() || undefined;
     const isActive =
         params.isActive === "true"  ? true  :
         params.isActive === "false" ? false :
@@ -37,6 +38,7 @@ export default async function SliderPage({ searchParams }: PageProps) {
         limit,
         search,
         isActive,
+        layout,
     });
 
     return (

@@ -43,8 +43,17 @@ export const AdvertisementService = {
     /**
      * Recupera todos los avisos paginados para el CMS administrativo.
      */
-    async getAllPaginated(page: number = 1, limit: number = 10, token: string) {
-        const res = await fetch(`${API_URL}/advertisements/admin?page=${page}&limit=${limit}`, {
+    async getAllPaginated(
+        page: number = 1,
+        limit: number = 10,
+        token: string,
+        filters: { layout?: string; isActive?: string } = {}
+    ) {
+        const params = new URLSearchParams({ page: String(page), limit: String(limit) });
+        if (filters.layout) params.set("layout", filters.layout);
+        if (filters.isActive) params.set("isActive", filters.isActive);
+
+        const res = await fetch(`${API_URL}/advertisements/admin?${params.toString()}`, {
             method: "GET",
             headers: {
                 "Content-Type": "application/json",

@@ -37,10 +37,18 @@ export async function getActiveSections(): Promise<SectionResponse[]> {
 /**
  * Obtiene el listado paginado de secciones para el Panel de Administración.
  */
-export async function getAdminSections(page: number = 1, limit: number = 10): Promise<SectionPaginatedApiResponse> {
+export async function getAdminSections(
+    page: number = 1,
+    limit: number = 10,
+    filters: { type?: string; isActive?: string } = {}
+): Promise<SectionPaginatedApiResponse> {
     const token = await getTokenOptional();
 
-    const res = await fetch(`${API_URL}/sections/admin?page=${page}&limit=${limit}`, {
+    const params = new URLSearchParams({ page: String(page), limit: String(limit) });
+    if (filters.type) params.set('type', filters.type);
+    if (filters.isActive) params.set('isActive', filters.isActive);
+
+    const res = await fetch(`${API_URL}/sections/admin?${params.toString()}`, {
         method: 'GET',
         headers: {
             'Content-Type': 'application/json',

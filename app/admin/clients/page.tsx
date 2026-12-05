@@ -45,7 +45,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Sear
                             <ClientsTable clients={clients} />
                             <Pagination
                                 currentPage={currentPage}
-                                totalPages={Math.ceil(10 / itemsPerPage)}
+                                totalPages={clients.totalPages}
                                 limit={itemsPerPage}
                                 pathname="/admin/clients"
                             />

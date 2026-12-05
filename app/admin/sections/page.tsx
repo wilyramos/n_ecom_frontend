@@ -28,7 +28,7 @@ export default async function AdminSectionsPage({ searchParams }: PageProps) {
     const limit = Math.max(1, Number(params.limit ?? 10));
     const typeFilter = params.type?.trim() as SectionType | undefined;
 
-    const res = await getAdminSections(page, limit);
+    const res = await getAdminSections(page, limit, { type: typeFilter, isActive: params.isActive });
 
     const sections = res?.data || [];
     const pagination = res?.pagination ?? { total: 0, page, limit, totalPages: 1 };

@@ -114,7 +114,7 @@ export default function SectionTableList({
 
     return (
         <>
-            <div className="rounded-xl border border-slate-200 bg-white shadow-2xs overflow-hidden">
+            <div className="overflow-hidden">
                 <DndContext
                     sensors={sensors}
                     collisionDetection={closestCenter}

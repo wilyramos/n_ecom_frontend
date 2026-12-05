@@ -1,6 +1,7 @@
 // File: frontend/src/modules/section/section.schema.ts
 
 import { z } from "zod";
+import { paginatedResponseSchema } from "./pagination.schema";
 
 // ============================================================================
 // ── ENUMS DE CONTROL (Espejo del Backend)
@@ -100,15 +101,8 @@ export type SectionSingleResponse = z.infer<typeof SectionSingleResponseSchema>;
 export const SectionListResponseSchema = z.array(SectionResponseSchema);
 export type SectionListResponse = z.infer<typeof SectionListResponseSchema>;
 
-export const SectionPaginatedApiResponseSchema = z.object({
+export const SectionPaginatedApiResponseSchema = paginatedResponseSchema(SectionResponseSchema).extend({
     ok: z.boolean(),
-    data: z.array(SectionResponseSchema),
-    meta: z.object({
-        total: z.number(),
-        page:  z.number(),
-        pages: z.number(),
-        limit: z.number()
-    })
 });
 export type SectionPaginatedApiResponse = z.infer<typeof SectionPaginatedApiResponseSchema>;
 

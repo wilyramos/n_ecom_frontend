@@ -3,6 +3,9 @@ import { getAdminSections } from "@/src/services/section-service";
 import SectionFiltersComponent from "@/components/admin/sections/SectionFiltersComponent";
 import SectionTableList from "@/components/admin/sections/SectionTableList";
 import SectionPaginationWrapper from "@/components/admin/sections/SectionPaginationWrapper";
+import { AdminPageContainer } from "@/src/components/admin/layout/admin-page-container";
+import { AdminActionBar } from "@/src/components/admin/layout/admin-action-bar";
+import { AdminCardWrapper } from "@/src/components/admin/layout/admin-card-wrapper";
 import { Plus } from "lucide-react";
 import Link from "next/link";
 import type { SectionType } from "@/src/schemas/section.schema";
@@ -28,51 +31,42 @@ export default async function AdminSectionsPage({ searchParams }: PageProps) {
     const res = await getAdminSections(page, limit);
 
     const sections = res?.data || [];
-    const total = Number(res?.meta?.total ?? 0);
-    const pages = Math.max(1, Number(res?.meta?.pages ?? 1));
+    const pagination = res?.pagination ?? { total: 0, page, limit, totalPages: 1 };
 
     return (
-        <div className="space-y-6 p-6">
-            {/* Header directo */}
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                    <h1 className="text-xl font-bold tracking-tight text-slate-900">
-                        Secciones de la Tienda
-                    </h1>
-                  
-                </div>
-
+        <AdminPageContainer maxWidth="default" padding="default" spacing="compact">
+            <AdminActionBar
+                leftContent={
+                    <div className="flex items-center gap-2">
+                        <span className="text-xs font-semibold text-zinc-900">
+                            Secciones de la Tienda
+                        </span>
+                        <span className="text-[11px] text-zinc-400 font-medium">
+                            ({pagination.total} totales)
+                        </span>
+                    </div>
+                }
+            >
                 <Link
                     href="/admin/sections/new"
-                    className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-slate-800"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-zinc-900 hover:bg-zinc-800 text-white rounded-lg shadow-2xs transition-colors cursor-pointer"
                 >
-                    <Plus className="h-4 w-4" />
-                    Nueva Sección
+                    <Plus className="h-3.5 w-3.5 stroke-[2]" />
+                    <span>Nueva Sección</span>
                 </Link>
-            </div>
+            </AdminActionBar>
 
-            {/* Contenido principal */}
-            <div className="space-y-4">
-                <SectionFiltersComponent
-                    filters={{
-                        type: typeFilter,
-                        isActive: params.isActive,
-                    }}
-                />
+            <SectionFiltersComponent
+                filters={{
+                    type: typeFilter,
+                    isActive: params.isActive,
+                }}
+            />
 
-                <div className="flex flex-col">
-                    <SectionTableList initialSections={sections} />
-
-                    {total > 0 && (
-                        <SectionPaginationWrapper
-                            currentPage={page}
-                            totalPages={pages}
-                            pageSize={limit}
-                            totalItems={total}
-                        />
-                    )}
-                </div>
-            </div>
-        </div>
+            <AdminCardWrapper padding="none" className="border-zinc-200/80 shadow-2xs">
+                <SectionTableList initialSections={sections} />
+                <SectionPaginationWrapper pagination={pagination} />
+            </AdminCardWrapper>
+        </AdminPageContainer>
     );
 }

@@ -5,6 +5,7 @@
 import { useState, useTransition } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { User } from '@/src/schemas/user.schema';
+import { Pagination } from '@/src/schemas/pagination.schema';
 
 import { AdminPageContainer } from '@/src/components/admin/layout/admin-page-container';
 import { AdminActionBar } from '@/src/components/admin/layout/admin-action-bar';
@@ -28,12 +29,7 @@ export interface AdminUsersFilters {
 
 interface AdminUsersClientProps {
   users: User[];
-  pagination: {
-    total: number;
-    page: number;
-    limit: number;
-    totalPages: number;
-  };
+  pagination: Pagination;
   currentFilters: AdminUsersFilters;
 }
 

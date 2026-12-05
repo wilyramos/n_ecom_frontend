@@ -28,7 +28,7 @@ export default async function UsersPage({ searchParams }: PageProps) {
         numeroDocumento: params.numeroDocumento?.trim() || "",
     };
 
-    const { users, totalUsers, totalPages } = await UsersApiService.getAll({
+    const { data: users, pagination } = await UsersApiService.getAll({
         page: currentFilters.page,
         limit: currentFilters.limit,
         nombre: currentFilters.nombre || undefined,
@@ -40,12 +40,7 @@ export default async function UsersPage({ searchParams }: PageProps) {
     return (
         <AdminUsersClient
             users={users}
-            pagination={{
-                total: totalUsers,
-                page: currentFilters.page,
-                limit: currentFilters.limit,
-                totalPages,
-            }}
+            pagination={pagination}
             currentFilters={currentFilters}
         />
     );

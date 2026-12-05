@@ -1,6 +1,7 @@
 //File: frontend/src/schemas/user.schema.ts
 
 import { z } from "zod";
+import { paginatedResponseSchema } from "./pagination.schema";
 
 // ── Enums ─────────────────────────────────────────────────────────────────────
 
@@ -32,12 +33,7 @@ export type User = z.infer<typeof UserSchema>;
 
 // ── Respuestas de la API ───────────────────────────────────────────────────────
 
-export const PaginatedUsersResponseSchema = z.object({
-    totalUsers: z.number(), // CORREGIDO: Emparejado con el backend (totalUsers)
-    currentPage: z.number(),
-    totalPages: z.number(),
-    users: z.array(UserSchema),
-});
+export const PaginatedUsersResponseSchema = paginatedResponseSchema(UserSchema);
 
 export type PaginatedUsersResponse = z.infer<typeof PaginatedUsersResponseSchema>;
 

@@ -1,6 +1,7 @@
 // File: frontend/src/services/claim-service.ts
 import { Claim, ClaimFormValues, ClaimTrackingValues } from "../schemas/claim.schema";
 import { getTokenOptional, verifySession } from "../auth/dal";
+import { PaginationSchema, type Pagination } from "../schemas/pagination.schema";
 
 const API_URL = process.env.API_URL;
 
@@ -55,7 +56,9 @@ export class ClaimService {
     /**
      * [ADMIN] Obtiene todos los reclamos con paginación y filtros
      */
-    static async getAllAdminClaims(filters: { estado?: string; search?: string; page?: number; limit?: number } = {}) {
+    static async getAllAdminClaims(
+        filters: { estado?: string; search?: string; page?: number; limit?: number } = {}
+    ): Promise<{ data: Claim[]; pagination: Pagination }> {
         const session = await verifySession(); // Protege a nivel de servicio de datos
         
         const params = new URLSearchParams();
@@ -70,7 +73,16 @@ export class ClaimService {
         });
 
         if (!res.ok) throw new Error("Error al recuperar las reclamaciones del servidor");
-        return res.json();
+
+        const json = await res.json() as { data?: Claim[]; pagination?: unknown };
+        const pagination = PaginationSchema.safeParse(json.pagination);
+
+        return {
+            data: json.data ?? [],
+            pagination: pagination.success
+                ? pagination.data
+                : { total: 0, page: filters.page ?? 1, limit: filters.limit ?? 10, totalPages: 1 },
+        };
     }
 
     /**

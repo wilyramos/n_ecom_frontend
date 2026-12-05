@@ -61,12 +61,13 @@ export default function ClaimsFilter() {
             onSearchChange={handleSearch}
             activeCount={activeCount}
             onReset={activeCount > 0 ? handleReset : undefined}
+            onRefresh={() => startTransition(() => router.refresh())}
             filters={
                 <div className="flex items-center gap-2">
                     <AdminSelect
                         value={currentEstado || "ALL"}
                         onChange={(e) => handleEstadoChange(e.target.value)}
-                        className="w-36 h-7 text-[11px]"
+                        className="h-7 py-0 px-2 text-[11px] w-36 font-medium text-zinc-700 bg-white border-zinc-200"
                     >
                         <option value="ALL">Todos los Estados</option>
                         <option value="Pendiente">Pendiente</option>

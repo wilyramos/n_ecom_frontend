@@ -17,13 +17,11 @@ import {
 import { AdminTablePagination } from "@/src/components/admin/layout/admin-table-pagination";
 import { AdminButton } from "@/src/components/admin/layout/admin-button";
 import { cn } from "@/lib/utils";
+import type { Pagination } from "@/src/schemas/pagination.schema";
 
 interface ClaimsTableProps {
     claims: Claim[];
-    total: number;
-    page: number;
-    pages: number;
-    limit: number;
+    pagination: Pagination;
 }
 
 const STATUS_BADGES: Record<string, { label: string; className: string }> = {
@@ -43,10 +41,7 @@ const STATUS_BADGES: Record<string, { label: string; className: string }> = {
 
 export default function ClaimsTable({
     claims,
-    total,
-    page,
-    pages,
-    limit,
+    pagination,
 }: ClaimsTableProps) {
     const router = useRouter();
     const pathname = usePathname();
@@ -66,7 +61,7 @@ export default function ClaimsTable({
     };
 
     return (
-        <AdminCardWrapper padding="none">
+        <AdminCardWrapper padding="none" className="border-zinc-200/80 shadow-2xs">
             <AdminTable>
                 <AdminTableHead>
                     <tr>
@@ -200,10 +195,10 @@ export default function ClaimsTable({
 
             {/* Paginador Unificado */}
             <AdminTablePagination
-                currentPage={page}
-                totalPages={pages}
-                pageSize={limit}
-                totalItems={total}
+                currentPage={pagination.page}
+                totalPages={pagination.totalPages}
+                pageSize={pagination.limit}
+                totalItems={pagination.total}
                 onPageChange={handlePageChange}
                 onPageSizeChange={handleLimitChange}
             />

@@ -44,11 +44,8 @@ export default async function AdminClaimsPage({ searchParams }: PageProps) {
                 }
             >
                 <ClaimsTable
-                    claims={response.data || []}
-                    total={response.total || 0}
-                    page={response.page || 1}
-                    pages={response.pages || 1}
-                    limit={currentLimit}
+                    claims={response.data}
+                    pagination={response.pagination}
                 />
             </Suspense>
         </AdminPageContainer>

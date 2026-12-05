@@ -1,6 +1,7 @@
 // File: frontend/src/schemas/attendance.schema.ts
 
 import { z } from "zod";
+import { PaginationSchema } from "./pagination.schema";
 import { UserSchema } from "./user.schema";
 
 export const AttendanceCheckInSchema = z.object({
@@ -38,13 +39,6 @@ export const AdminAttendanceResponseSchema = BaseAttendanceSchema.extend({
     updatedAt: z.string(),
 });
 
-export const AttendancePaginationSchema = z.object({
-    total: z.number(),
-    page: z.number(),
-    limit: z.number(),
-    pages: z.number(),
-});
-
 export const AttendanceGlobalStatsSchema = z.object({
     globalWorkHours: z.number(),
     globalTotalRecords: z.number(),
@@ -54,7 +48,7 @@ export const AttendanceGlobalStatsSchema = z.object({
 export const PaginatedAttendanceResponseSchema = z.object({
     success: z.boolean(),
     data: z.array(AdminAttendanceResponseSchema),
-    meta: AttendancePaginationSchema,
+    pagination: PaginationSchema,
     stats: AttendanceGlobalStatsSchema,
 });
 

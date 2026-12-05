@@ -10,6 +10,7 @@ import {
     AttendanceGlobalStats,
     AttendanceQuery,
 } from "@/src/schemas/attendance.schema";
+import type { Pagination } from "@/src/schemas/pagination.schema";
 import AttendanceFilters from "@/components/admin/attendance/AttendanceFilters";
 import AttendanceStats from "@/components/admin/attendance/AttendanceStats";
 import AttendanceTable from "@/components/admin/attendance/AttendanceTable";
@@ -21,20 +22,14 @@ import { AdminButton } from "@/src/components/admin/layout/admin-button";
 
 interface AdminAttendanceClientProps {
     records: AdminAttendance[];
-    total: number;
-    pages: number;
-    page: number;
-    limit: number;
+    pagination: Pagination;
     globalStats: AttendanceGlobalStats;
     query: AttendanceQuery & { search?: string };
 }
 
 export default function AdminAttendanceClient({
     records,
-    total,
-    pages,
-    page,
-    limit,
+    pagination,
     globalStats,
     query,
 }: AdminAttendanceClientProps) {
@@ -67,7 +62,7 @@ export default function AdminAttendanceClient({
                             Asistencias Registradas
                         </span>
                         <span className="text-[11px] text-slate-400">
-                            ({total} registros encontrados)
+                            ({pagination.total} registros encontrados)
                         </span>
                     </div>
                 }
@@ -92,14 +87,14 @@ export default function AdminAttendanceClient({
             <AttendanceFilters current={query} />
 
             {/* Tabla Principal con Paginador Oficial */}
-            <AdminCardWrapper padding="none">
+            <AdminCardWrapper padding="none" className="border-zinc-200/80 shadow-2xs">
                 <AttendanceTable data={records} />
 
                 <AdminTablePagination
-                    currentPage={page}
-                    totalPages={pages}
-                    pageSize={limit}
-                    totalItems={total}
+                    currentPage={pagination.page}
+                    totalPages={pagination.totalPages}
+                    pageSize={pagination.limit}
+                    totalItems={pagination.total}
                     onPageChange={handlePageChange}
                     onPageSizeChange={handlePageSizeChange}
                 />

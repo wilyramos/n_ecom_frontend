@@ -10,6 +10,7 @@ import {
     type AttendanceQuery,
 } from "@/src/schemas/attendance.schema";
 import type { AttendanceGlobalStats } from "@/src/schemas/attendance.schema";
+import type { Pagination } from "@/src/schemas/pagination.schema";
 
 const API_URL = process.env.API_URL;
 
@@ -83,7 +84,7 @@ export const AttendanceService = {
 
     getAdminReport: async (
         query: AttendanceQuery & { search?: string }
-    ): Promise<{ data: AdminAttendance[]; meta: PaginatedMeta; stats: AttendanceGlobalStats }> => {
+    ): Promise<{ data: AdminAttendance[]; pagination: Pagination; stats: AttendanceGlobalStats }> => {
         const token = await getTokenOptional();
         if (!token) throw new Error("Acceso denegado. Token no suministrado.");
 
@@ -106,7 +107,7 @@ export const AttendanceService = {
 
         const validated = parseOrThrow(PaginatedAttendanceResponseSchema, json, "getAdminReport");
 
-        return { data: validated.data, meta: validated.meta, stats: validated.stats };
+        return { data: validated.data, pagination: validated.pagination, stats: validated.stats };
     },
 };
 
@@ -116,13 +117,6 @@ type ZodLike<T> = {
     safeParse: (data: unknown) =>
         | { success: true; data: T }
         | { success: false; error: { format: () => unknown } };
-};
-
-type PaginatedMeta = {
-    total: number;
-    page: number;
-    limit: number;
-    pages: number;
 };
 
 function parseOrThrow<T>(schema: ZodLike<T>, data: unknown, context: string): T {

@@ -6,6 +6,7 @@ import {
     AttendanceGlobalStats,
 } from "@/src/schemas/attendance.schema";
 import AdminAttendanceClient from "@/components/admin/attendance/AdminAttendanceClient";
+import type { Pagination } from "@/src/schemas/pagination.schema";
 
 interface SearchParams {
     page?: string;
@@ -38,8 +39,7 @@ export default async function AdminAttendancePage({ searchParams }: PageProps) {
     };
 
     let records: AdminAttendance[] = [];
-    let total = 0;
-    let pages = 1;
+    let pagination: Pagination = { total: 0, page, limit, totalPages: 1 };
     let globalStats: AttendanceGlobalStats = {
         globalWorkHours: 0,
         globalTotalRecords: 0,
@@ -63,8 +63,7 @@ export default async function AdminAttendancePage({ searchParams }: PageProps) {
 
         if (res) {
             records = res.data;
-            total = res.meta.total;
-            pages = Math.max(1, res.meta.pages);
+            pagination = res.pagination;
             globalStats = res.stats;
         }
     }
@@ -72,10 +71,7 @@ export default async function AdminAttendancePage({ searchParams }: PageProps) {
     return (
         <AdminAttendanceClient
             records={records}
-            total={total}
-            pages={pages}
-            page={page}
-            limit={limit}
+            pagination={pagination}
             globalStats={globalStats}
             query={query}
         />

@@ -1,28 +1,36 @@
 // File: frontend/app/admin/reports/layout.tsx
 import React from 'react';
+import { BarChart3 } from 'lucide-react';
 import { AdminPageContainer } from '@/src/components/admin/layout/admin-page-container';
-import { AdminPageHeader } from '@/src/components/admin/layout/admin-page-header';
+import { AdminActionBar } from '@/src/components/admin/layout/admin-action-bar';
+import { AdminCardWrapper } from '@/src/components/admin/layout/admin-card-wrapper';
 import ReportsNavTabs from '@/components/admin/reports/ReportsNavTabs';
 import GlobalDateRangePicker from '@/components/admin/reports/GlobalDateRangePicker';
 
 export default function ReportsLayout({ children }: { children: React.ReactNode }) {
   return (
-    <AdminPageContainer maxWidth="default" padding="default" spacing="default">
-      {/* Cabecera con selector de fechas persistente */}
-      <AdminPageHeader 
-        title="Análisis y Reportes" 
-        actions={<GlobalDateRangePicker />} 
-      />
-      
+    <AdminPageContainer maxWidth="default" padding="default" spacing="compact">
+      <AdminActionBar
+        leftContent={
+          <div className="flex items-center gap-2">
+            <BarChart3 className="w-4 h-4 text-zinc-500" />
+            <span className="text-xs font-semibold text-zinc-900">Análisis y Reportes</span>
+          </div>
+        }
+      >
+        {null}
+      </AdminActionBar>
+
       {/* Menú de pestañas */}
-      <div className="bg-white rounded-xl shadow-xs border border-slate-200 overflow-hidden mb-6">
+      <AdminCardWrapper padding="none" className="border-zinc-200/80 shadow-2xs">
         <ReportsNavTabs />
-      </div>
+      </AdminCardWrapper>
+
+      {/* Filtro de fechas persistente entre pestañas */}
+      <GlobalDateRangePicker />
 
       {/* Contenido dinámico (page.tsx, sales/page.tsx, etc.) */}
-      <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
-        {children}
-      </div>
+      {children}
     </AdminPageContainer>
   );
 }

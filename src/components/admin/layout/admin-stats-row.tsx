@@ -1,5 +1,5 @@
-// File: frontend/components/admin/layout/admin-stats-row.tsx
-'use client';
+// File: frontend/src/components/admin/layout/admin-stats-row.tsx
+// Sin 'use client': no usa hooks, así sirve tanto en Server como en Client Components.
 
 import React from 'react';
 import { LucideIcon } from 'lucide-react';

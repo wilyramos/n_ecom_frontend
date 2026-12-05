@@ -1,12 +1,22 @@
-// File: frontend/src/components/admin/reports/GlobalDateRangePicker.tsx
+// File: frontend/components/admin/reports/GlobalDateRangePicker.tsx
 'use client';
 
 import { useState, useTransition } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Calendar, ChevronDown } from 'lucide-react';
 import { AdminButton } from '@/src/components/admin/layout/admin-button';
+import { AdminFilterBar } from '@/src/components/admin/layout/admin-filter-bar';
 import { AdminFilterDrawer } from '@/src/components/admin/layout/admin-filter-drawer';
+import { AdminFormGroup, AdminInput } from '@/src/components/admin/layout/admin-form-group';
 import { format, subDays, startOfMonth, endOfMonth, startOfYear } from 'date-fns';
+
+const PRESETS = [
+  { label: 'Hoy', days: 0 },
+  { label: 'Últimos 7 días', days: 7 },
+  { label: 'Últimos 30 días', days: 30 },
+  { label: 'Este mes', days: 0, isMonth: true },
+  { label: 'Este año', days: 0, isYear: true },
+] as const;
 
 export default function GlobalDateRangePicker() {
   const router = useRouter();
@@ -50,72 +60,97 @@ export default function GlobalDateRangePicker() {
 
     const fromStr = format(from, 'yyyy-MM-dd');
     const toStr = format(to, 'yyyy-MM-dd');
-    
+
     setDateFrom(fromStr);
     setDateTo(toStr);
     applyFilters(fromStr, toStr);
   };
 
-  const label = initialFrom && initialTo 
+  const openDrawer = () => {
+    // Sincroniza el formulario con el rango vigente de la URL
+    setDateFrom(initialFrom);
+    setDateTo(initialTo);
+    setIsOpen(true);
+  };
+
+  const label = initialFrom && initialTo
     ? `${initialFrom} - ${initialTo}`
     : initialFrom ? `Desde ${initialFrom}`
     : initialTo ? `Hasta ${initialTo}`
-    : 'Filtrar por Fecha';
+    : 'Rango de fechas: Todo';
+
+  const activeFilterCount = initialFrom || initialTo ? 1 : 0;
 
   return (
     <>
-      <AdminButton 
-        variant="outline" 
-        size="default" 
-        onClick={() => setIsOpen(true)}
-        className="font-semibold text-slate-700 bg-white shadow-xs border-slate-200 w-full sm:w-auto"
-        disabled={isPending}
-      >
-        <Calendar className="w-4 h-4 mr-1 text-slate-400" />
-        {label}
-        <ChevronDown className="w-3.5 h-3.5 ml-2 text-slate-400" />
-      </AdminButton>
+      <AdminFilterBar
+        activeCount={activeFilterCount}
+        onReset={activeFilterCount > 0 ? () => applyFilters('', '') : undefined}
+        onRefresh={() => startTransition(() => router.refresh())}
+        filters={
+          <button
+            type="button"
+            onClick={openDrawer}
+            disabled={isPending}
+            className="inline-flex items-center gap-1.5 h-7 px-2.5 border border-zinc-200 rounded-lg text-[11px] font-medium text-zinc-700 bg-white hover:bg-zinc-50 transition-colors cursor-pointer whitespace-nowrap disabled:opacity-60"
+          >
+            <Calendar className="h-3.5 w-3.5 shrink-0 text-zinc-400" />
+            {label}
+            <ChevronDown className="h-3 w-3 text-zinc-400" />
+          </button>
+        }
+      />
 
       <AdminFilterDrawer
         isOpen={isOpen}
         onClose={() => setIsOpen(false)}
-        title="Rango de Fechas"
+        title="Rango de fechas"
         description="Selecciona un rango para visualizar las métricas."
         onApply={() => applyFilters(dateFrom, dateTo)}
         onReset={() => {
           setDateFrom('');
           setDateTo('');
-          applyFilters('', '');
         }}
       >
-        <div className="space-y-5">
+        <div className="space-y-4">
           <div className="grid grid-cols-2 gap-2">
-            <button type="button" onClick={() => setPreset(0)} className="text-xs p-2 border border-slate-200 rounded-lg hover:bg-slate-50 font-medium text-slate-700 text-left">Hoy</button>
-            <button type="button" onClick={() => setPreset(7)} className="text-xs p-2 border border-slate-200 rounded-lg hover:bg-slate-50 font-medium text-slate-700 text-left">Últimos 7 días</button>
-            <button type="button" onClick={() => setPreset(30)} className="text-xs p-2 border border-slate-200 rounded-lg hover:bg-slate-50 font-medium text-slate-700 text-left">Últimos 30 días</button>
-            <button type="button" onClick={() => setPreset(0, true)} className="text-xs p-2 border border-slate-200 rounded-lg hover:bg-slate-50 font-medium text-slate-700 text-left">Este Mes</button>
-            <button type="button" onClick={() => setPreset(0, false, true)} className="text-xs p-2 border border-slate-200 rounded-lg hover:bg-slate-50 font-medium text-slate-700 col-span-2 text-center">Este Año</button>
+            {PRESETS.map((preset) => (
+              <AdminButton
+                key={preset.label}
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() =>
+                  setPreset(
+                    preset.days,
+                    'isMonth' in preset && preset.isMonth,
+                    'isYear' in preset && preset.isYear
+                  )
+                }
+                className="justify-start"
+              >
+                {preset.label}
+              </AdminButton>
+            ))}
           </div>
 
-          <div className="space-y-4 pt-4 border-t border-slate-100">
-            <div>
-              <label className="text-xs font-semibold text-slate-700 block mb-1.5">Fecha Inicial</label>
-              <input
+          <div className="space-y-3 pt-4 border-t border-zinc-100">
+            <AdminFormGroup label="Fecha inicial">
+              <AdminInput
                 type="date"
                 value={dateFrom}
+                max={dateTo || undefined}
                 onChange={(e) => setDateFrom(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2 text-sm text-slate-900 outline-none focus:border-slate-400"
               />
-            </div>
-            <div>
-              <label className="text-xs font-semibold text-slate-700 block mb-1.5">Fecha Final</label>
-              <input
+            </AdminFormGroup>
+            <AdminFormGroup label="Fecha final">
+              <AdminInput
                 type="date"
                 value={dateTo}
+                min={dateFrom || undefined}
                 onChange={(e) => setDateTo(e.target.value)}
-                className="w-full bg-slate-50 border border-slate-200 rounded-lg p-2 text-sm text-slate-900 outline-none focus:border-slate-400"
               />
-            </div>
+            </AdminFormGroup>
           </div>
         </div>
       </AdminFilterDrawer>

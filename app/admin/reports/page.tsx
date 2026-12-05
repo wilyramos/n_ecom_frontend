@@ -4,7 +4,8 @@ import { redirect } from 'next/navigation';
 import { verifySession } from '@/src/auth/dal';
 import { getAdminReportesStats, getAdminReportesAvanzados } from '@/src/modules/reports/services/reports.service';
 import { DollarSign, CheckCircle2, Truck, Package } from 'lucide-react';
-import { AdminMetricsGroup } from '@/src/components/admin/layout/admin-metrics-group';
+import { AdminStatsRow } from '@/src/components/admin/layout/admin-stats-row';
+import { AdminCardWrapper } from '@/src/components/admin/layout/admin-card-wrapper';
 import SalesLineChart from '@/components/admin/reports/SalesLineChart';
 
 interface ReportsPageProps {
@@ -38,77 +39,82 @@ export default async function ReportsOverviewPage({ searchParams }: ReportsPageP
   const currentStats = stats || defaultStats;
 
   return (
-    <div className="space-y-6">
-      {/* 1. Tarjetas de Resumen Global */}
-      <AdminMetricsGroup
-        metrics={[
+    <div className="space-y-2.5">
+      {/* 1. KPIs (mismo componente y mismos datos que /admin/pedidos) */}
+      <AdminStatsRow
+        stats={[
           {
-            title: 'Ingresos Totales',
-            value: `S/ ${currentStats.totalRecaudado.toFixed(2)}`,
+            label: 'Ingresos totales',
+            value: `S/ ${currentStats.totalRecaudado.toLocaleString('es-PE', {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2,
+            })}`,
             icon: DollarSign,
-            badgeText: 'Pagadas',
-            badgeVariant: 'emerald'
+            iconColor: 'emerald',
+            hint: 'Pagadas',
           },
           {
-            title: 'Órdenes Aprobadas',
+            label: 'Órdenes aprobadas',
             value: currentStats.totalApprovedOrders,
             icon: CheckCircle2,
+            iconColor: 'indigo',
           },
           {
-            title: 'En Preparación',
+            label: 'En preparación',
             value: currentStats.enProcesoCount,
             icon: Package,
-            badgeText: 'Pendientes',
-            badgeVariant: 'blue'
+            iconColor: 'blue',
           },
           {
-            title: 'Envíos en Ruta',
+            label: 'Envíos en ruta',
             value: currentStats.enviadosCount,
             icon: Truck,
-            badgeText: 'En Tránsito',
-            badgeVariant: 'amber'
-          }
+            iconColor: 'amber',
+          },
         ]}
       />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* 2. Gráfica Principal de Ventas */}
-        <div className="lg:col-span-2 bg-white border border-slate-200 rounded-xl p-5 shadow-xs">
-          <div className="flex justify-between items-center mb-4">
-            <div>
-              <h2 className="text-base font-bold text-slate-900 tracking-tight">Rendimiento de Ventas</h2>
-              <p className="text-xs text-slate-500 mt-0.5">Evolución de ingresos en el rango seleccionado</p>
-            </div>
-          </div>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-2.5">
+        {/* 2. Gráfica principal de ventas */}
+        <AdminCardWrapper
+          padding="sm"
+          title="Rendimiento de ventas"
+          description="Evolución de ingresos en el rango seleccionado"
+          className="lg:col-span-2 border-zinc-200/80 shadow-2xs"
+        >
           <SalesLineChart data={advancedData?.ventasEnElTiempo || []} />
-        </div>
+        </AdminCardWrapper>
 
-        {/* 3. Top Productos - Lista rápida */}
-        <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-xs flex flex-col">
-          <h2 className="text-base font-bold text-slate-900 tracking-tight mb-4">Top 5 Productos</h2>
-          <div className="flex-1 overflow-y-auto pr-1 space-y-4">
+        {/* 3. Top productos */}
+        <AdminCardWrapper
+          padding="sm"
+          title="Top 5 productos"
+          description="Por ingresos generados"
+          className="border-zinc-200/80 shadow-2xs"
+        >
+          <div className="space-y-3">
             {advancedData?.productosMasVendidos && advancedData.productosMasVendidos.length > 0 ? (
               advancedData.productosMasVendidos.slice(0, 5).map((prod, index) => (
                 <div key={prod.productoId} className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span className="text-xs font-bold text-slate-400 w-4 text-center">{index + 1}</span>
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="text-[11px] font-semibold text-zinc-400 w-4 text-center">{index + 1}</span>
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-slate-900 truncate" title={prod.nombre}>
+                      <p className="text-xs font-medium text-zinc-900 truncate" title={prod.nombre}>
                         {prod.nombre}
                       </p>
-                      <p className="text-xs text-slate-500">{prod.cantidadVendida} unid. vendidas</p>
+                      <p className="text-[10.5px] text-zinc-400">{prod.cantidadVendida} unid. vendidas</p>
                     </div>
                   </div>
-                  <span className="text-sm font-bold text-emerald-600 shrink-0">
+                  <span className="text-xs font-semibold text-zinc-950 shrink-0">
                     S/ {prod.ingresosGenerados.toFixed(2)}
                   </span>
                 </div>
               ))
             ) : (
-              <p className="text-sm text-slate-400 text-center py-6">No hay ventas registradas</p>
+              <p className="text-xs text-zinc-400 text-center py-6">No hay ventas registradas</p>
             )}
           </div>
-        </div>
+        </AdminCardWrapper>
       </div>
     </div>
   );

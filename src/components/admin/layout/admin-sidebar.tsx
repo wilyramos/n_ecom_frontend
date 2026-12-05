@@ -111,6 +111,7 @@ const sections: NavSection[] = [
     items: [
       { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
       { href: "/admin/pedidos", label: "Pedidos", icon: ShoppingCart },
+      { href: "/admin/clientes", label: "Clientes", icon: UserRound },
       { href: "/admin/tickets-v2", label: "Comprobantes", icon: FileText },
       { href: "/admin/cupones", label: "Cupones", icon: Ticket },
     ],
@@ -120,6 +121,7 @@ const sections: NavSection[] = [
     accent: "emerald",
     items: [
       { href: "/admin/products", label: "Productos", icon: Package },
+      { href: "/admin/inventario", label: "Inventario", icon: Warehouse },
       { href: "/admin/products/category", label: "Categorías", icon: Tags },
       { href: "/admin/brands", label: "Marcas", icon: Building2 },
       { href: "/admin/lines", label: "Líneas", icon: GitFork },
@@ -150,9 +152,7 @@ const sections: NavSection[] = [
     title: "Próximamente",
     accent: "slate",
     items: [
-      { href: "#", label: "Clientes", icon: UserRound, soon: true },
       { href: "#", label: "Envíos y zonas", icon: Truck, soon: true },
-      { href: "#", label: "Inventario", icon: Warehouse, soon: true },
       { href: "#", label: "Reseñas de productos", icon: Star, soon: true },
       { href: "#", label: "Preguntas de clientes", icon: MessageCircle, soon: true },
       { href: "#", label: "Carritos abandonados", icon: ShoppingCart, soon: true },

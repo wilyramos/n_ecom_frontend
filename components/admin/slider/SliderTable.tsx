@@ -81,11 +81,11 @@ export default function SliderTable({ banners }: SliderTableProps) {
     };
 
     return (
-        <div className="space-y-3">
+        <div>
             {errorMsg && <Alert>{errorMsg}</Alert>}
             {isPending && <Alert>Guardando nuevo orden…</Alert>}
 
-            <div className="rounded-xl border border-slate-200 bg-white shadow-2xs overflow-hidden">
+            <div className="overflow-hidden">
                 <DndContext
                     sensors={sensors}
                     collisionDetection={closestCenter}

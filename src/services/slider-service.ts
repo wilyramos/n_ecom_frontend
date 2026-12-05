@@ -6,6 +6,7 @@ import {
     SliderBanner,
     SliderBannerResponseSchema,
 } from "@/src/schemas/slider.schema";
+import { PaginationSchema, type Pagination } from "@/src/schemas/pagination.schema";
 
 export interface AdminFilters {
     page?: number;
@@ -16,10 +17,7 @@ export interface AdminFilters {
 
 export interface PaginatedResult {
     data: SliderBanner[];
-    total: number;
-    page: number;
-    limit: number;
-    pages: number;
+    pagination: Pagination;
 }
 
 const BASE_URL = `${process.env.API_URL}/slider-banners`;
@@ -79,18 +77,19 @@ export const SliderService = {
 
         const body = await res.json() as {
             data?: unknown[];
-            meta?: { total: number; page: number; limit: number; pages: number };
+            pagination?: unknown;
             message?: string;
         };
 
         if (!res.ok) throw new Error(body.message ?? "Error al obtener banners.");
 
+        const pagination = PaginationSchema.safeParse(body.pagination);
+
         return {
-            data:  parseList(body.data ?? []),
-            total: body.meta?.total ?? 0,
-            page:  body.meta?.page  ?? 1,
-            limit: body.meta?.limit ?? 10,
-            pages: body.meta?.pages ?? 1,
+            data: parseList(body.data ?? []),
+            pagination: pagination.success
+                ? pagination.data
+                : { total: 0, page: filters.page ?? 1, limit: filters.limit ?? 10, totalPages: 1 },
         };
     },
 

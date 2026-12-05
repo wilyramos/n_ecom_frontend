@@ -3,19 +3,13 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { AdminTablePagination } from "@/src/components/admin/layout/admin-table-pagination";
+import type { Pagination } from "@/src/schemas/pagination.schema";
+
 interface SliderPaginationWrapperProps {
-    currentPage: number;
-    totalPages: number;
-    pageSize: number;
-    totalItems: number;
+    pagination: Pagination;
 }
 
-export default function SliderPaginationWrapper({
-    currentPage,
-    totalPages,
-    pageSize,
-    totalItems,
-}: SliderPaginationWrapperProps) {
+export default function SliderPaginationWrapper({ pagination }: SliderPaginationWrapperProps) {
     const router = useRouter();
     const pathname = usePathname();
     const searchParams = useSearchParams();
@@ -29,11 +23,11 @@ export default function SliderPaginationWrapper({
 
     return (
         <AdminTablePagination
-            currentPage={currentPage}
-            totalPages={totalPages}
-            pageSize={pageSize}
-            totalItems={totalItems}
-            onPageChange={(p) => updateParams(p, pageSize)}
+            currentPage={pagination.page}
+            totalPages={pagination.totalPages}
+            pageSize={pagination.limit}
+            totalItems={pagination.total}
+            onPageChange={(p) => updateParams(p, pagination.limit)}
             onPageSizeChange={(s) => updateParams(1, s)}
         />
     );

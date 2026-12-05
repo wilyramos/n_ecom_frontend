@@ -8,7 +8,8 @@ import { useDebouncedCallback } from "use-debounce";
 
 import ProductMenuAction from "./ProductMenuActionts";
 import { useColumnFilter } from "@/hooks/useColumnFilter";
-import type { ProductsAPIResponse, CategoryListResponse } from "@/src/schemas";
+import type { AdminProductsAPIResponse, CategoryListResponse } from "@/src/schemas";
+import type { Pagination } from "@/src/schemas/pagination.schema";
 
 import {
   AdminTable,
@@ -24,17 +25,15 @@ import { AdminActiveFilters } from "@/src/components/admin/layout/admin-active-f
 import { Package } from "lucide-react";
 
 interface ProductsTableProps {
-  products: ProductsAPIResponse | null;
+  products: AdminProductsAPIResponse | null;
   categories: CategoryListResponse;
-  currentPage?: number;
-  itemsPerPage?: number;
+  pagination: Pagination;
 }
 
 export default function ProductsTable({
   products,
   categories,
-  currentPage = 1,
-  itemsPerPage = 10,
+  pagination,
 }: ProductsTableProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -50,10 +49,7 @@ export default function ProductsTable({
   const destacadoFilter = useColumnFilter("esDestacado");
   const categoryFilter = useColumnFilter("category");
 
-  const productList = products?.products ?? [];
-  const totalProducts = Number(products?.totalProducts ?? 0);
-  const totalPages = Math.max(1, Number(products?.totalPages ?? 1));
-  const activePage = Number(products?.currentPage ?? currentPage);
+  const productList = products?.data ?? [];
 
   const updateUrlParams = (updater: (params: URLSearchParams) => void) => {
     const params = new URLSearchParams(searchParams.toString());
@@ -320,10 +316,10 @@ export default function ProductsTable({
 
       {/* Paginación */}
         <AdminTablePagination
-          currentPage={activePage}
-          totalPages={totalPages}
-          pageSize={itemsPerPage}
-          totalItems={totalProducts}
+          currentPage={pagination.page}
+          totalPages={pagination.totalPages}
+          pageSize={pagination.limit}
+          totalItems={pagination.total}
           onPageChange={handlePageChange}
           onPageSizeChange={handlePageSizeChange}
         />

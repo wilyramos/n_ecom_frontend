@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { paginatedResponseSchema } from "./pagination.schema";
 import { ApiBrandSchema } from './brands';
 
 /* ============================================================
@@ -358,6 +359,10 @@ export const productsAPIResponse = z.object({
     totalProducts: z.number(),
 });
 export type ProductsAPIResponse = z.infer<typeof productsAPIResponse>;
+
+/** Listado admin de productos con el formato estándar { data, pagination } */
+export const adminProductsAPIResponse = paginatedResponseSchema(ApiProductSchema);
+export type AdminProductsAPIResponse = z.infer<typeof adminProductsAPIResponse>;
 
 
 /* ============================================================

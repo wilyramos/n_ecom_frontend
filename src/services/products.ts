@@ -6,7 +6,7 @@ import { apiProductListSchema, productResponseAllSchema, type TProductResponseAl
 
 // new
 
-import { ApiProductWithCategorySchema, productsAPIResponse, productsWithCategoryAPIResponse, productsApiResponseWithFilters } from "@/src/schemas";
+import { ApiProductWithCategorySchema, productsAPIResponse, adminProductsAPIResponse, productsWithCategoryAPIResponse, productsApiResponseWithFilters } from "@/src/schemas";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 
@@ -336,7 +336,7 @@ type GetProductsByAdminParams = {
     brand?: string;
 };
 
-export const getProductsByAdmin = async (filters: GetProductsByAdminParams = {}) => {
+const fetchAdminProducts = async (filters: GetProductsByAdminParams = {}): Promise<unknown | null> => {
     const token = await getToken();
     const paramsObject = Object.fromEntries(
         Object.entries(filters)
@@ -355,8 +355,19 @@ export const getProductsByAdmin = async (filters: GetProductsByAdminParams = {})
     });
 
     if (!req.ok) return null;
-    const json = await req.json();
-    return productsAPIResponse.parse(json);
+    return req.json();
+};
+
+/** Formato anterior (products, totalPages, currentPage, totalProducts). Lo usa el POS. */
+export const getProductsByAdmin = async (filters: GetProductsByAdminParams = {}) => {
+    const json = await fetchAdminProducts(filters);
+    return json ? productsAPIResponse.parse(json) : null;
+};
+
+/** Formato estándar { data, pagination }. Lo usa el panel admin. */
+export const getAdminProducts = async (filters: GetProductsByAdminParams = {}) => {
+    const json = await fetchAdminProducts(filters);
+    return json ? adminProductsAPIResponse.parse(json) : null;
 };
 
 

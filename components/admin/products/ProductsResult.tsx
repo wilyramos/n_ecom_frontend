@@ -1,6 +1,6 @@
 // File: frontend/components/admin/products/ProductsResult.tsx
 
-import { getProductsByAdmin } from "@/src/services/products";
+import { getAdminProducts } from "@/src/services/products";
 import ProductsTable from "@/components/admin/products/ProductsTable";
 import { getCategories } from "@/src/services/categorys";
 import { AdminCardWrapper } from "@/src/components/admin/layout/admin-card-wrapper";
@@ -25,7 +25,7 @@ export default async function ProductsResultsAdmin({
     itemsPerPage,
     params,
 }: ProductsResultProps) {
-    const productsData = await getProductsByAdmin({
+    const productsData = await getAdminProducts({
         page: currentPage,
         limit: itemsPerPage,
         ...params,
@@ -38,8 +38,14 @@ export default async function ProductsResultsAdmin({
             <ProductsTable
                 products={productsData}
                 categories={categories}
-                currentPage={productsData?.currentPage ?? currentPage}
-                itemsPerPage={itemsPerPage}
+                pagination={
+                    productsData?.pagination ?? {
+                        total: 0,
+                        page: currentPage,
+                        limit: itemsPerPage,
+                        totalPages: 1,
+                    }
+                }
             />
         </AdminCardWrapper>
     );

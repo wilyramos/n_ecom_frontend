@@ -9,13 +9,12 @@ import { TipoDocumentoSchema } from "@/src/schemas/user.schema";
 import { toast } from "sonner";
 
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+  AdminTable,
+  AdminTableHead,
+  AdminTableHeaderCell,
+  AdminTableCell,
+  AdminTableEmpty,
+} from "@/src/components/admin/layout/admin-table";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -42,13 +41,19 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Muted } from "@/components/ui/Typography";
-import { Trash2, ShieldAlert, MoreHorizontal, Shield, User as UserIcon, Briefcase, Pencil } from "lucide-react";
+import { Trash2, MoreHorizontal, Shield, User as UserIcon, Briefcase, Pencil, type LucideIcon } from "lucide-react";
 
 interface UserTableProps {
   users: User[];
 }
+
+const ROLE_STYLES: Partial<Record<UserRole, { Icon: LucideIcon; className: string }>> = {
+  administrador: { Icon: Shield, className: "bg-zinc-900 text-white border-zinc-900" },
+  vendedor: { Icon: Briefcase, className: "bg-blue-50 text-blue-700 border-blue-200" },
+  colaborador: { Icon: UserIcon, className: "bg-emerald-50 text-emerald-700 border-emerald-200" },
+};
+
+const DEFAULT_ROLE_STYLE = { Icon: UserIcon, className: "bg-white text-zinc-600 border-zinc-200" };
 
 export default function UserTable({ users }: UserTableProps) {
   const [isPending, startTransition] = useTransition();
@@ -123,79 +128,86 @@ export default function UserTable({ users }: UserTableProps) {
     });
   };
 
-  if (users.length === 0) {
-    return (
-      <div className="flex flex-col items-center justify-center p-10 border border-border rounded-[var(--radius-lg)] bg-card">
-        <ShieldAlert className="h-10 w-10 text-muted-foreground mb-2" />
-        <Muted className="font-bold text-center">
-          No se encontraron usuarios activos que coincidan con los filtros.
-        </Muted>
-      </div>
-    );
-  }
-
   const getRoleBadge = (role: UserRole) => {
-    switch (role) {
-      case "administrador":
-        return <Badge className="bg-primary text-primary-foreground border-transparent rounded-[var(--radius-sm)] capitalize gap-1"><Shield className="w-3 h-3" /> {role}</Badge>;
-      case "vendedor":
-        return <Badge className="bg-secondary text-secondary-foreground border-transparent rounded-[var(--radius-sm)] capitalize gap-1"><Briefcase className="w-3 h-3" /> {role}</Badge>;
-      case "colaborador":
-        return <Badge className="bg-green-100 text-green-800 border-transparent rounded-[var(--radius-sm)] capitalize gap-1"><UserIcon className="w-3 h-3" /> {role}</Badge>;
-      default:
-        return <Badge variant="outline" className="rounded-[var(--radius-sm)] capitalize gap-1"><UserIcon className="w-3 h-3" /> {role}</Badge>;
-    }
+    const { Icon, className } = ROLE_STYLES[role] ?? DEFAULT_ROLE_STYLE;
+    return (
+      <span
+        className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10.5px] font-semibold capitalize ${className}`}
+      >
+        <Icon className="h-3 w-3 shrink-0" />
+        {role}
+      </span>
+    );
   };
 
   return (
     <>
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Usuario / Correo</TableHead>
-            <TableHead>Documento</TableHead>
-            <TableHead>Teléfono</TableHead>
-            <TableHead>Rol Actual</TableHead>
-            <TableHead className="w-[60px] text-center">Acciones</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {users.map((user) => (
-            <TableRow key={user._id} className={isPending ? "opacity-50 pointer-events-none" : ""}>
+      <AdminTable className="min-w-[760px]">
+        <AdminTableHead>
+          <tr>
+            <AdminTableHeaderCell width="280px">Usuario / Correo</AdminTableHeaderCell>
+            <AdminTableHeaderCell width="180px">Documento</AdminTableHeaderCell>
+            <AdminTableHeaderCell width="140px">Teléfono</AdminTableHeaderCell>
+            <AdminTableHeaderCell width="140px">Rol</AdminTableHeaderCell>
+            <AdminTableHeaderCell width="50px" align="right">Acciones</AdminTableHeaderCell>
+          </tr>
+        </AdminTableHead>
+        <tbody className="divide-y divide-zinc-100 bg-white">
+          {users.length === 0 ? (
+            <AdminTableEmpty
+              title="No se encontraron usuarios"
+              description="No hay usuarios activos que coincidan con la búsqueda o los filtros aplicados."
+              colSpan={5}
+            />
+          ) : users.map((user) => (
+            <tr
+              key={user._id}
+              className={`hover:bg-zinc-50/60 transition-colors text-xs ${isPending ? "opacity-50 pointer-events-none" : ""}`}
+            >
 
-              <TableCell className="font-bold">
-                <div className="flex flex-col">
-                  <span>
+              <AdminTableCell>
+                <div className="flex flex-col min-w-0 pr-2">
+                  <span
+                    className="font-medium text-zinc-900 truncate"
+                    title={`${user.nombre} ${user.apellidos || ""}`}
+                  >
                     {user.nombre} {user.apellidos || ""}
                   </span>
-                  <span className="text-xs text-muted-foreground font-normal">{user.email}</span>
+                  <span className="text-[10.5px] text-zinc-400 truncate">{user.email}</span>
                 </div>
-              </TableCell>
+              </AdminTableCell>
 
-              <TableCell>
+              <AdminTableCell>
                 {user.tipoDocumento && user.numeroDocumento ? (
                   <div className="flex items-center gap-1.5">
-                    <Badge variant="outline" className="text-[10px] font-bold px-1.5 py-0 rounded-[var(--radius-sm)]">
+                    <span className="rounded-md bg-zinc-100 px-1.5 py-0.5 text-[10px] font-semibold text-zinc-600 border border-zinc-200/80">
                       {user.tipoDocumento}
-                    </Badge>
-                    <span className="text-sm font-semibold text-muted-foreground">{user.numeroDocumento}</span>
+                    </span>
+                    <span className="text-[11.5px] text-zinc-700">{user.numeroDocumento}</span>
                   </div>
                 ) : (
-                  <span className="text-xs text-muted-foreground font-normal italic">No registrado</span>
+                  <span className="text-zinc-400 text-[11px]">No registrado</span>
                 )}
-              </TableCell>
+              </AdminTableCell>
 
-              <TableCell className="font-semibold text-muted-foreground">
-                {user.telefono || <span className="text-xs font-normal italic">—</span>}
-              </TableCell>
+              <AdminTableCell className="text-zinc-700 text-[11.5px]">
+                {user.telefono || <span className="text-zinc-400 text-[11px]">—</span>}
+              </AdminTableCell>
 
-              <TableCell>{getRoleBadge(user.rol)}</TableCell>
+              <AdminTableCell>{getRoleBadge(user.rol)}</AdminTableCell>
 
-              <TableCell className="text-center">
+              <AdminTableCell align="right">
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" className="h-8 w-8 p-0" disabled={isPending}>
-                      <MoreHorizontal className="h-4 w-4" />
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-6 w-6 text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100 rounded-md cursor-pointer"
+                      disabled={isPending}
+                      title="Acciones del usuario"
+                    >
+                      <MoreHorizontal className="h-3.5 w-3.5" />
+                      <span className="sr-only">Acciones</span>
                     </Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-[180px]">
@@ -243,12 +255,12 @@ export default function UserTable({ users }: UserTableProps) {
                     </button>
                   </DropdownMenuContent>
                 </DropdownMenu>
-              </TableCell>
+              </AdminTableCell>
 
-            </TableRow>
+            </tr>
           ))}
-        </TableBody>
-      </Table>
+        </tbody>
+      </AdminTable>
 
       {/* ── MODAL: EDICIÓN DE USUARIO ──────────────────────────────────────── */}
       <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>

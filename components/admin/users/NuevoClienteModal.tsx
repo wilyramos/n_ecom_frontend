@@ -5,6 +5,7 @@
 import { useActionState, startTransition, useState, useEffect } from "react";
 import { createClientAction } from "@/actions/users-actions";
 import { TipoDocumentoSchema } from "@/src/schemas/user.schema";
+import { Plus } from "lucide-react";
 
 import {
     Dialog,
@@ -50,9 +51,13 @@ export default function NuevoClienteModal() {
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger asChild>
-                <Button className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold rounded-[var(--radius-sm)]">
-                    Nuevo Cliente
-                </Button>
+                <button
+                    type="button"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-zinc-900 text-white hover:bg-zinc-800 rounded-lg transition-colors shadow-2xs cursor-pointer"
+                >
+                    <Plus className="h-3.5 w-3.5 stroke-[2]" />
+                    <span>Nuevo cliente</span>
+                </button>
             </DialogTrigger>
             <DialogContent className="sm:max-w-[500px]">
                 <DialogHeader>

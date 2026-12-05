@@ -1,11 +1,7 @@
 // File: frontend/app/admin/users/page.tsx
 
 import { UsersApiService } from "@/src/services/user-service";
-import AdminPageWrapper from "@/components/admin/AdminPageWrapper";
-import NuevoClienteModal from "@/components/admin/users/NuevoClienteModal";
-import UserFilters from "@/components/admin/users/UserFilters";
-import UserTable from "@/components/admin/users/UserTable";
-import DataTablePagination from "@/components/ui/DataTablePagination";
+import AdminUsersClient, { AdminUsersFilters } from "@/components/admin/users/AdminUsersClient";
 
 interface SearchParams {
     page?: string;
@@ -23,51 +19,34 @@ interface PageProps {
 export default async function UsersPage({ searchParams }: PageProps) {
     const params = await searchParams;
 
-    const page = Math.max(1, Number(params.page ?? 1));
-    const limit = Math.max(1, Number(params.limit ?? 10));
-    const nombre = params.nombre?.trim() || undefined;
-    const email = params.email?.trim() || undefined;
-    const telefono = params.telefono?.trim() || undefined;
-    const numeroDocumento = params.numeroDocumento?.trim() || undefined;
+    const currentFilters: AdminUsersFilters = {
+        page: Math.max(1, Number(params.page) || 1),
+        limit: Math.max(1, Number(params.limit) || 10),
+        nombre: params.nombre?.trim() || "",
+        email: params.email?.trim() || "",
+        telefono: params.telefono?.trim() || "",
+        numeroDocumento: params.numeroDocumento?.trim() || "",
+    };
 
     const { users, totalUsers, totalPages } = await UsersApiService.getAll({
-        page,
-        limit,
-        nombre,
-        email,
-        telefono,
-        numeroDocumento,
+        page: currentFilters.page,
+        limit: currentFilters.limit,
+        nombre: currentFilters.nombre || undefined,
+        email: currentFilters.email || undefined,
+        telefono: currentFilters.telefono || undefined,
+        numeroDocumento: currentFilters.numeroDocumento || undefined,
     });
 
     return (
-        <AdminPageWrapper
-            title="Gestión de Usuarios"
-            showBackButton={false}
-            actions={<NuevoClienteModal />}
-        >
-            <div className="space-y-5">
-                <UserFilters
-                    filters={{
-                        nombre: params.nombre,
-                        email: params.email,
-                        telefono: params.telefono,
-                        numeroDocumento: params.numeroDocumento,
-                    }}
-                />
-
-                <UserTable users={users} />
-
-                {totalUsers > 0 && (
-                    <DataTablePagination
-                        currentPage={page}
-                        totalPages={totalPages}
-                        totalItems={totalUsers}
-                        limit={limit}
-                        pathname="/admin/users"
-                        itemLabel="usuarios"
-                    />
-                )}
-            </div>
-        </AdminPageWrapper>
+        <AdminUsersClient
+            users={users}
+            pagination={{
+                total: totalUsers,
+                page: currentFilters.page,
+                limit: currentFilters.limit,
+                totalPages,
+            }}
+            currentFilters={currentFilters}
+        />
     );
 }

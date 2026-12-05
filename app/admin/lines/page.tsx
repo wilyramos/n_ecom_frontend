@@ -2,7 +2,7 @@ import { LinesClient } from "./components/lines-client";
 import { linesService } from "@/src/services/lines.service";
 import { getBrands } from "@/src/services/brands";
 import { getCategories } from "@/src/services/categorys";
-import AdminPageWrapper from "@/components/admin/AdminPageWrapper";
+import { AdminPageContainer } from "@/src/components/admin/layout/admin-page-container";
 
 export default async function LinesPage() {
     const [linesData, brandsData, categoriesData] = await Promise.all([
@@ -21,14 +21,12 @@ export default async function LinesPage() {
     ]);
 
     return (
-        <AdminPageWrapper
-            title="Líneas de Producto"
-        >
+        <AdminPageContainer maxWidth="default" padding="default" spacing="compact">
             <LinesClient
                 initialData={linesData}
                 brands={brandsData}
                 categories={categoriesData}
             />
-        </AdminPageWrapper>
+        </AdminPageContainer>
     );
 }

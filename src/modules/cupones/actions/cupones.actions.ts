@@ -109,3 +109,27 @@ export async function validarCuponAction(input: {
     return { success: false, message: 'No se pudo validar el cupón. Intenta de nuevo.' };
   }
 }
+
+/** Envía el cupón con su diseño visual a uno o varios correos (máx. 20) */
+export async function enviarCuponAction(
+  id: string,
+  input: { emails: string[]; mensaje?: string }
+): Promise<IAccionCuponResponse<{ enviados: string[]; fallidos: string[] }>> {
+  try {
+    const res = await fetch(`${API_URL}/cupones/${encodeURIComponent(id)}/enviar`, {
+      method: 'POST',
+      headers: await authHeaders(),
+      body: JSON.stringify(input),
+      cache: 'no-store',
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const detalle = Array.isArray(json.errors) && json.errors[0]?.message;
+      return { success: false, message: detalle || json.message || 'No se pudo enviar el cupón' };
+    }
+    return { success: true, message: json.message, data: json.data };
+  } catch (error) {
+    console.error('[enviarCuponAction] Error de conexión:', error);
+    return { success: false, message: 'No se pudo conectar con el servidor' };
+  }
+}

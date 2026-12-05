@@ -12,6 +12,8 @@ import { AdminCardWrapper } from '@/src/components/admin/layout/admin-card-wrapp
 import type { ICupon, ReferenciaCupon } from '../types/cupon.types';
 import { cuponFormSchema, type CuponFormValues } from '../schemas/cupon.schema';
 import { actualizarCuponAction, crearCuponAction } from '../actions/cupones.actions';
+import CuponVisual from './CuponVisual';
+import EnviarCuponDialog from './EnviarCuponDialog';
 
 interface CategoriaOpcion {
   _id: string;
@@ -117,8 +119,12 @@ export default function CuponForm({ cupon, categorias }: Props) {
   const campoError = (campo: string) =>
     errores[campo] ? <p className="mt-1 text-[11px] text-rose-600">{errores[campo]}</p> : null;
 
+  // Vencido según lo guardado en BD (no según lo que se está editando)
+  const vencido = Boolean(cupon?.fechaFin && new Date(cupon.fechaFin).getTime() < Date.now());
+
   return (
-    <div className="space-y-4">
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px] items-start">
+    <div className="space-y-4 min-w-0">
       {/* Datos básicos */}
       <AdminCardWrapper className="space-y-4 p-4">
         <h2 className="text-sm font-semibold text-zinc-900">Datos básicos</h2>
@@ -281,6 +287,56 @@ export default function CuponForm({ cupon, categorias }: Props) {
           {cupon ? 'Guardar cambios' : 'Crear cupón'}
         </AdminButton>
       </div>
+    </div>
+
+      {/* Vista previa del cupón (se actualiza mientras se edita) */}
+      <AdminCardWrapper
+        padding="sm"
+        title="Vista previa"
+        description="Así se verá el cupón en el correo"
+        className="lg:sticky lg:top-4 border-zinc-200/80 shadow-2xs"
+      >
+        <div className="space-y-3">
+          <CuponVisual
+            cupon={{
+              codigo: values.codigo,
+              descripcion: values.descripcion,
+              tipo: values.tipo,
+              valor: values.valor,
+              montoMinimo: values.montoMinimo,
+              fechaFin: values.fechaFin,
+              usosPorCliente: values.usosPorCliente,
+            }}
+          />
+          {cupon ? (
+            <>
+              <EnviarCuponDialog
+                cuponId={cupon._id}
+                cupon={{
+                  codigo: cupon.codigo,
+                  descripcion: cupon.descripcion,
+                  tipo: cupon.tipo,
+                  valor: cupon.valor,
+                  montoMinimo: cupon.montoMinimo,
+                  fechaFin: cupon.fechaFin,
+                  usosPorCliente: cupon.usosPorCliente,
+                }}
+                activo={cupon.activo}
+                vencido={vencido}
+              />
+              <p className="text-[11px] text-zinc-400">
+                {!cupon.activo
+                  ? 'Activa el cupón para poder enviarlo.'
+                  : vencido
+                    ? 'El cupón está vencido: actualiza su vigencia para enviarlo.'
+                    : 'Se envía la versión guardada. Guarda los cambios antes de enviar.'}
+              </p>
+            </>
+          ) : (
+            <p className="text-[11px] text-zinc-400">Crea el cupón para poder enviarlo por correo.</p>
+          )}
+        </div>
+      </AdminCardWrapper>
     </div>
   );
 }

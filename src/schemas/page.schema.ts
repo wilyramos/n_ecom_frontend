@@ -1,6 +1,7 @@
 // File: frontend/src/schemas/page.schema.ts
 
 import { z } from "zod";
+import { paginatedResponseSchema } from "./pagination.schema";
 
 const RESERVED_SLUGS = [
     "admin", "api", "pos", "staff", "auth", "carrito", "catalogo", 
@@ -36,15 +37,8 @@ export const PageResponseSchema = z.object({
 
 export type PageResponse = z.infer<typeof PageResponseSchema>;
 
-export const PaginatedPagesResponseSchema = z.object({
+export const PaginatedPagesResponseSchema = paginatedResponseSchema(PageSchema).extend({
     ok: z.boolean(),
-    data: z.array(PageSchema),
-    meta: z.object({
-        total: z.number(),
-        page: z.number(),
-        pages: z.number(),
-        limit: z.number(),
-    }),
 });
 
 export type PaginatedPagesResponse = z.infer<typeof PaginatedPagesResponseSchema>;

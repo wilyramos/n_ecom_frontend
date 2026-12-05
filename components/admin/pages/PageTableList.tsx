@@ -11,13 +11,12 @@ import type { Page } from "@/src/schemas/page.schema";
 import { updatePageAction, deletePageAction } from "@/actions/page-actions";
 import { Button } from "@/components/ui/button";
 import {
-    Table,
-    TableBody,
-    TableCell,
-    TableHead,
-    TableHeader,
-    TableRow,
-} from "@/components/ui/table";
+    AdminTable,
+    AdminTableHead,
+    AdminTableHeaderCell,
+    AdminTableCell,
+    AdminTableEmpty,
+} from "@/src/components/admin/layout/admin-table";
 import {
     Dialog,
     DialogContent,
@@ -94,35 +93,34 @@ export default function PageTableList({ initialPages }: Props) {
                 </div>
             )}
 
-            <div className="">
-                <Table>
-                    <TableHeader className="bg-zinc-50">
-                        <TableRow>
-                            <TableHead className="font-semibold text-zinc-900 text-xs">Título</TableHead>
-                            <TableHead className="font-semibold text-zinc-900 text-xs">Ruta (Slug)</TableHead>
-                            <TableHead className="font-semibold text-zinc-900 text-xs">Estado</TableHead>
-                            <TableHead className="font-semibold text-zinc-900 text-xs text-right">Acciones</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody className="text-xs">
+            <AdminTable className="min-w-[720px]">
+                <AdminTableHead>
+                    <tr>
+                        <AdminTableHeaderCell width="300px">Título</AdminTableHeaderCell>
+                        <AdminTableHeaderCell width="260px">Ruta (Slug)</AdminTableHeaderCell>
+                        <AdminTableHeaderCell width="130px">Estado</AdminTableHeaderCell>
+                        <AdminTableHeaderCell width="130px" align="right">Acciones</AdminTableHeaderCell>
+                    </tr>
+                </AdminTableHead>
+                <tbody className="divide-y divide-zinc-100 bg-white">
                         {initialPages.length === 0 ? (
-                            <TableRow>
-                                <TableCell colSpan={4} className="h-24 text-center text-zinc-400 font-normal">
-                                    No se encontraron páginas configuradas bajo este criterio.
-                                </TableCell>
-                            </TableRow>
+                            <AdminTableEmpty
+                                title="No se encontraron páginas"
+                                description="No hay páginas configuradas bajo este criterio."
+                                colSpan={4}
+                            />
                         ) : (
                             initialPages.map((page) => {
                                 const isImmutable = IMMUTABLE_SLUGS.includes(page.slug);
                                 return (
-                                    <TableRow key={page._id} className="hover:bg-zinc-50/50">
-                                        <TableCell className="font-semibold text-zinc-900">
+                                    <tr key={page._id} className="hover:bg-zinc-50/60 transition-colors text-xs">
+                                        <AdminTableCell className="font-medium text-zinc-900">
                                             {page.title}
-                                        </TableCell>
-                                        <TableCell className="font-mono text-zinc-400 text-[11px]">
+                                        </AdminTableCell>
+                                        <AdminTableCell className="font-mono text-zinc-400 text-[11px]">
                                             /{page.slug}
-                                        </TableCell>
-                                        <TableCell>
+                                        </AdminTableCell>
+                                        <AdminTableCell>
                                             <button
                                                 type="button"
                                                 onClick={() => handleToggleStatus(page)}
@@ -142,8 +140,8 @@ export default function PageTableList({ initialPages }: Props) {
                                                     </>
                                                 )}
                                             </button>
-                                        </TableCell>
-                                        <TableCell className="text-right space-x-1">
+                                        </AdminTableCell>
+                                        <AdminTableCell align="right" className="space-x-1">
                                             <Button
                                                 asChild
                                                 variant="outline"
@@ -166,14 +164,13 @@ export default function PageTableList({ initialPages }: Props) {
                                                     <Trash2 className="h-3 w-3" />
                                                 </Button>
                                             )}
-                                        </TableCell>
-                                    </TableRow>
+                                        </AdminTableCell>
+                                    </tr>
                                 );
                             })
                         )}
-                    </TableBody>
-                </Table>
-            </div>
+                </tbody>
+            </AdminTable>
 
             {/* Modal Controlado de confirmación destructiva shadcn/ui */}
             <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>

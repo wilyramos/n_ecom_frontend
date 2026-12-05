@@ -4,10 +4,12 @@ import React from 'react';
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { PageService } from "@/src/services/page-service";
-import AdminPageWrapper from "@/components/admin/AdminPageWrapper";
 import PageFiltersComponent from "@/components/admin/pages/PageFiltersComponent";
 import PageTableList from '@/components/admin/pages/PageTableList';
-import Pagination from "@/components/ui/Pagination";
+import SectionPaginationWrapper from "@/components/admin/sections/SectionPaginationWrapper";
+import { AdminPageContainer } from "@/src/components/admin/layout/admin-page-container";
+import { AdminActionBar } from "@/src/components/admin/layout/admin-action-bar";
+import { AdminCardWrapper } from "@/src/components/admin/layout/admin-card-wrapper";
 import { PagesQuerySchema } from "@/src/schemas/page.schema";
 
 interface SearchParams {
@@ -35,55 +37,46 @@ export default async function AdminPagesPage({ searchParams }: PageProps) {
     const res = await PageService.getAllPages(queryParsed);
 
     const pagesData = res?.data || [];
-    const total = Number(res?.meta?.total ?? 0);
-    const totalPages = Math.max(1, Number(res?.meta?.pages ?? 1));
+    const pagination = res?.pagination ?? { total: 0, page, limit, totalPages: 1 };
 
-    // Filtrado adaptativo en servidor opcional (en caso de que tu backend no procese isActive en el listado completo)
-    const filteredPages = params.isActive 
+    // El backend no filtra por isActive: se filtra la página actual en el servidor
+    const filteredPages = params.isActive
         ? pagesData.filter(p => String(p.isActive) === params.isActive)
         : pagesData;
 
     return (
-        <AdminPageWrapper
-            title="Páginas de contenido"
-            showBackButton={false}
-            actions={
+        <AdminPageContainer maxWidth="default" padding="default" spacing="compact">
+            <AdminActionBar
+                leftContent={
+                    <div className="flex items-center gap-2">
+                        <span className="text-xs font-semibold text-zinc-900">
+                            Páginas de contenido
+                        </span>
+                        <span className="text-[11px] text-zinc-400 font-medium">
+                            ({pagination.total} totales)
+                        </span>
+                    </div>
+                }
+            >
                 <Link
                     href="/admin/pages/create"
-                    className="flex items-center gap-2 bg-zinc-900 text-white hover:bg-zinc-800 px-4 py-2 rounded-lg text-xs font-semibold transition-colors"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-zinc-900 hover:bg-zinc-800 text-white rounded-lg shadow-2xs transition-colors cursor-pointer"
                 >
-                    <Plus className="w-4 h-4" />
-                    Nueva Página
+                    <Plus className="h-3.5 w-3.5 stroke-[2]" />
+                    <span>Nueva Página</span>
                 </Link>
-            }
-        >
-            <div className="space-y-5">
-                {/* Componente controlado de filtros nativos URL */}
-                <PageFiltersComponent 
-                    filters={{
-                        isActive: params.isActive
-                    }} 
-                />
+            </AdminActionBar>
 
-                {/* Listado estructural interactivo con soporte de estados */}
-                <PageTableList 
-                    initialPages={filteredPages} 
-                />
+            <PageFiltersComponent
+                filters={{
+                    isActive: params.isActive
+                }}
+            />
 
-                {total > 0 && (
-                    <div className="flex flex-col items-center gap-3 pt-6 border-t border-zinc-100">
-                        <p className="text-xs text-zinc-400 uppercase tracking-wider font-medium">
-                            Mostrando {filteredPages.length} de {total} páginas configuradas
-                        </p>
-                        <Pagination
-                            currentPage={page}
-                            totalPages={totalPages}
-                            limit={limit}
-                            pathname="/admin/pages"
-                        />
-                    </div>
-                )}
-            </div>
-        </AdminPageWrapper>
+            <AdminCardWrapper padding="none" className="border-zinc-200/80 shadow-2xs">
+                <PageTableList initialPages={filteredPages} />
+                <SectionPaginationWrapper pagination={pagination} />
+            </AdminCardWrapper>
+        </AdminPageContainer>
     );
 }

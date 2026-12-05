@@ -10,15 +10,9 @@ import {
     type PageFormData,
     type PagesQuery,
 } from "@/src/schemas/page.schema";
+import type { Pagination } from "@/src/schemas/pagination.schema";
 
 const API_URL = process.env.API_URL;
-
-type PaginatedMeta = {
-    total: number;
-    page: number;
-    limit: number;
-    pages: number;
-};
 
 interface ZodLike<T> {
     safeParse: (data: unknown) =>
@@ -59,7 +53,7 @@ export const PageService = {
         return validated.data;
     },
 
-    getAllPages: async (query: PagesQuery): Promise<{ data: Page[]; meta: PaginatedMeta }> => {
+    getAllPages: async (query: PagesQuery): Promise<{ data: Page[]; pagination: Pagination }> => {
         const token = await getTokenOptional();
         if (!token) throw new Error("Acceso denegado. Token no suministrado.");
 
@@ -83,7 +77,7 @@ export const PageService = {
         }
 
         const validated = parseOrThrow(PaginatedPagesResponseSchema, json, "getAllPages");
-        return { data: validated.data, meta: validated.meta };
+        return { data: validated.data, pagination: validated.pagination };
     },
 
     getPageById: async (id: string): Promise<Page> => {

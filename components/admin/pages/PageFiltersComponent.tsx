@@ -1,16 +1,11 @@
-// File: frontend/src/components/admin/page/PageFiltersComponent.tsx
+// File: frontend/components/admin/pages/PageFiltersComponent.tsx
 
 "use client";
 
+import { useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Label } from "@/components/ui/label";
-import {
-    Select,
-    SelectContent,
-    SelectItem,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select";
+import { AdminSelect } from "@/src/components/admin/layout/admin-form-group";
+import { AdminFilterBar } from "@/src/components/admin/layout/admin-filter-bar";
 
 interface Filters {
     isActive?: string;
@@ -23,48 +18,43 @@ interface Props {
 export default function PageFiltersComponent({ filters }: Props) {
     const router = useRouter();
     const searchParams = useSearchParams();
+    const [, startTransition] = useTransition();
 
     const handleFilterChange = (key: string, value: string) => {
         const params = new URLSearchParams(searchParams.toString());
-        
-        // El valor "ALL" limpia el parámetro de la URL
-        if (value && value !== "ALL") {
+
+        if (value) {
             params.set(key, value);
         } else {
             params.delete(key);
         }
-        
+
         params.set("page", "1");
-        
-        router.push(`/admin/pages?${params.toString()}`);
+
+        startTransition(() => {
+            router.push(`/admin/pages?${params.toString()}`);
+        });
     };
 
     return (
-        <div className="flex flex-wrap items-center gap-4 ">
-            <div className="flex flex-col gap-1.5 w-full sm:w-48">
-                <Label className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
-                    Estado
-                </Label>
-                <Select
-                    value={filters.isActive || "ALL"}
-                    onValueChange={(val) => handleFilterChange("isActive", val)}
+        <AdminFilterBar
+            onReset={
+                filters.isActive
+                    ? () => startTransition(() => router.push("/admin/pages"))
+                    : undefined
+            }
+            onRefresh={() => startTransition(() => router.refresh())}
+            filters={
+                <AdminSelect
+                    value={filters.isActive || ""}
+                    onChange={(e) => handleFilterChange("isActive", e.target.value)}
+                    className="h-7 py-0 px-2 text-[11px] w-40 font-medium text-zinc-700 bg-white border-zinc-200"
                 >
-                    <SelectTrigger className="w-full text-xs">
-                        <SelectValue placeholder="Todos los estados" />
-                    </SelectTrigger>
-                    <SelectContent>
-                        <SelectItem value="ALL" className="text-xs">
-                            Todos los estados
-                        </SelectItem>
-                        <SelectItem value="true" className="text-xs">
-                            Activas / Publicadas
-                        </SelectItem>
-                        <SelectItem value="false" className="text-xs">
-                            Ocultas / Borradores
-                        </SelectItem>
-                    </SelectContent>
-                </Select>
-            </div>
-        </div>
+                    <option value="">Estado: Todos</option>
+                    <option value="true">Activas / Publicadas</option>
+                    <option value="false">Ocultas / Borradores</option>
+                </AdminSelect>
+            }
+        />
     );
 }

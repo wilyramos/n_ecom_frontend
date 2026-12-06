@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/accordion";
 import PowerpayPdp from "@/src/components/powerpay/PowerpayPdp";
 import PaymentMethods from "../PaymentMethods";
+import { usePagosConfig } from "@/src/components/pagos/PagosConfigContext";
 
 // Descuento fijo en efectivo para productos de la categoría iPhone
 const CASH_DISCOUNT_IPHONE = 100;
@@ -52,11 +53,14 @@ export default function ProductPriceOptions({
     ? Math.round(((precioComparativo! - precio) / precioComparativo!) * 100)
     : 0;
 
+  // Powerpay y efectivo se pueden desactivar desde el panel admin (Métodos de pago)
+  const { powerpayDisponible, efectivoDisponible } = usePagosConfig();
+
   const clientId = process.env.NEXT_PUBLIC_POWERPAY_CLIENT_ID;
-  const showPowerpay = Boolean(clientId) && precio > 0;
+  const showPowerpay = powerpayDisponible && Boolean(clientId) && precio > 0;
 
   const showCash =
-    isIphoneCategory(categoriaNombre, categoriaSlug) && precio > CASH_DISCOUNT_IPHONE;
+    efectivoDisponible && isIphoneCategory(categoriaNombre, categoriaSlug) && precio > CASH_DISCOUNT_IPHONE;
   const precioContado = precio - CASH_DISCOUNT_IPHONE;
 
   // Cuota simulada: precio + recargo de Mercado Pago, dividido entre las cuotas elegidas.

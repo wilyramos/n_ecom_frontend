@@ -8,15 +8,55 @@ import { CheckoutFormData } from '../../schemas/checkout.schema';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { cn } from '@/lib/utils';
 import { Banknote } from 'lucide-react';
+import type { ClaveMetodoPago, MetodoPago } from '@/src/modules/configuracion/types/configuracion.types';
 
 type PaymentSelectorProps = {
-  /** Muestra la opción de efectivo (solo si el carrito tiene productos iPhone) */
-  showEfectivo?: boolean;
-  /** Muestra Mercado Pago solo si está habilitado y configurado en el admin */
-  mercadopagoDisponible?: boolean;
+  /** Métodos a mostrar, ya filtrados y ordenados (configurados en el panel admin) */
+  metodos: MetodoPago[];
 };
 
-export default function PaymentSelector({ showEfectivo = false, mercadopagoDisponible = false }: PaymentSelectorProps) {
+function LogoTarjeta({ src, alt, width = 24 }: { src: string; alt: string; width?: number }) {
+  return (
+    <div className="h-5 w-8 relative flex items-center justify-center bg-white border border-neutral-200 rounded px-1">
+      <Image src={src} alt={alt} width={width} height={18} className="object-contain" />
+    </div>
+  );
+}
+
+/** Logos de cada método (son parte del diseño, no se configuran desde el admin) */
+function Logos({ clave }: { clave: ClaveMetodoPago }) {
+  switch (clave) {
+    case 'culqi':
+      return (
+        <div className="flex items-center gap-1.5">
+          <LogoTarjeta src="/payments/visa.png" alt="Visa" width={28} />
+          <LogoTarjeta src="/payments/mastercard.png" alt="Mastercard" />
+          <LogoTarjeta src="/payments/amex.png" alt="American Express" />
+          <LogoTarjeta src="/payments/diners.png" alt="Diners Club" />
+          <LogoTarjeta src="/payments/yape.png" alt="Yape" />
+        </div>
+      );
+    case 'powerpay':
+      return (
+        <div className="h-5 w-14 relative flex items-center justify-center">
+          <Image src="/payments/powerpay.svg" alt="Powerpay" width={52} height={16} className="object-contain" />
+        </div>
+      );
+    case 'mercadopago':
+      return (
+        <div className="flex items-center gap-1.5">
+          <LogoTarjeta src="/payments/visa.png" alt="Visa" width={28} />
+          <LogoTarjeta src="/payments/mastercard.png" alt="Mastercard" />
+        </div>
+      );
+    case 'efectivo':
+      return <Banknote className="w-4 h-4 text-neutral-500" />;
+    default:
+      return null;
+  }
+}
+
+export default function PaymentSelector({ metodos }: PaymentSelectorProps) {
   const { control } = useFormContext<CheckoutFormData>();
 
   return (
@@ -27,151 +67,58 @@ export default function PaymentSelector({ showEfectivo = false, mercadopagoDispo
         </h2>
       </div>
 
-      <Controller
-        control={control}
-        name="payment.provider"
-        render={({ field }) => (
-          <RadioGroup
-            onValueChange={field.onChange}
-            defaultValue={field.value}
-            className="flex flex-col bg-white border border-neutral-300 rounded-md overflow-hidden divide-y divide-neutral-200"
-          >
-            {/* Tarjeta de Crédito / Débito (Culqi) */}
-            <label
-              className={cn(
-                "flex items-center justify-between p-3.5 cursor-pointer transition-colors",
-                field.value === 'culqi' ? "bg-neutral-50/60" : "hover:bg-neutral-50/30"
-              )}
+      {metodos.length === 0 ? (
+        <p className="rounded-md border border-neutral-300 bg-white p-3.5 text-xs text-neutral-600">
+          En este momento no hay métodos de pago disponibles para tu pedido. Escríbenos por WhatsApp y te ayudamos a completar tu compra.
+        </p>
+      ) : (
+        <Controller
+          control={control}
+          name="payment.provider"
+          render={({ field }) => (
+            <RadioGroup
+              onValueChange={field.onChange}
+              value={field.value}
+              className="flex flex-col bg-white border border-neutral-300 rounded-md overflow-hidden divide-y divide-neutral-200"
             >
-              <div className="flex items-center gap-3">
-                <RadioGroupItem value="culqi" id="culqi" className="sr-only" />
-                <div
-                  className={cn(
-                    "w-4 h-4 rounded-full border flex items-center justify-center transition-colors",
-                    field.value === 'culqi' ? "border-neutral-900 bg-neutral-900" : "border-neutral-300 bg-white"
-                  )}
-                >
-                  {field.value === 'culqi' && <div className="w-1.5 h-1.5 bg-white rounded-full" />}
-                </div>
-                <span className="text-xs font-medium text-neutral-900">
-                  Tarjetas y billeteras digitales
-                </span>
-              </div>
-
-              <div className="flex items-center gap-1.5">
-                <div className="h-5 w-8 relative flex items-center justify-center bg-white border border-neutral-200 rounded px-1">
-                  <Image src="/payments/visa.png" alt="Visa" width={28} height={18} className="object-contain" />
-                </div>
-                <div className="h-5 w-8 relative flex items-center justify-center bg-white border border-neutral-200 rounded px-1">
-                  <Image src="/payments/mastercard.png" alt="Mastercard" width={24} height={18} className="object-contain" />
-                </div>
-                <div className="h-5 w-8 relative flex items-center justify-center bg-white border border-neutral-200 rounded px-1">
-                  <Image src="/payments/amex.png" alt="American Express" width={24} height={18} className="object-contain" />
-                </div>
-                <div className="h-5 w-8 relative flex items-center justify-center bg-white border border-neutral-200 rounded px-1">
-                  <Image src="/payments/diners.png" alt="Diners Club" width={24} height={18} className="object-contain" />
-                </div>
-                <div className="h-5 w-8 relative flex items-center justify-center bg-white border border-neutral-200 rounded px-1">
-                  <Image src="/payments/yape.png" alt="JCB" width={24} height={18} className="object-contain" />
-                </div>
-              </div>
-            </label>
-
-            {/* Powerpay */}
-            <label
-              className={cn(
-                "flex items-center justify-between p-3.5 cursor-pointer transition-colors",
-                field.value === 'powerpay' ? "bg-neutral-50/60" : "hover:bg-neutral-50/30"
-              )}
-            >
-              <div className="flex items-center gap-3">
-                <RadioGroupItem value="powerpay" id="powerpay" className="sr-only" />
-                <div
-                  className={cn(
-                    "w-4 h-4 rounded-full border flex items-center justify-center transition-colors",
-                    field.value === 'powerpay' ? "border-neutral-900 bg-neutral-900" : "border-neutral-300 bg-white"
-                  )}
-                >
-                  {field.value === 'powerpay' && <div className="w-1.5 h-1.5 bg-white rounded-full" />}
-                </div>
-                <div className="flex flex-col">
-                  <span className="text-xs font-medium text-neutral-900">Powerpay</span>
-                  <span className="text-[10px] font-normal text-neutral-500">3 cuotas sin intereses con cualquier tarjeta de crédito</span>
-                </div>
-              </div>
-
-              <div className="h-5 w-14 relative flex items-center justify-center">
-                <Image src="/payments/powerpay.svg" alt="Powerpay" width={52} height={16} className="object-contain" />
-              </div>
-            </label>
-
-            {/* Efectivo / transferencia (solo iPhone, después de PowerPay) */}
-            {showEfectivo && (
-              <label
-                className={cn(
-                  "flex items-center justify-between p-3.5 cursor-pointer transition-colors",
-                  field.value === 'efectivo' ? "bg-neutral-50/60" : "hover:bg-neutral-50/30"
-                )}
-              >
-                <div className="flex items-center gap-3">
-                  <RadioGroupItem value="efectivo" id="efectivo" className="sr-only" />
-                  <div
+              {metodos.map((metodo) => {
+                const seleccionado = field.value === metodo.clave;
+                return (
+                  <label
+                    key={metodo.clave}
                     className={cn(
-                      "w-4 h-4 rounded-full border flex items-center justify-center transition-colors",
-                      field.value === 'efectivo' ? "border-neutral-900 bg-neutral-900" : "border-neutral-300 bg-white"
+                      "flex items-center justify-between gap-3 p-3.5 cursor-pointer transition-colors",
+                      seleccionado ? "bg-neutral-50/60" : "hover:bg-neutral-50/30"
                     )}
                   >
-                    {field.value === 'efectivo' && <div className="w-1.5 h-1.5 bg-white rounded-full" />}
-                  </div>
-                  <div className="flex flex-col">
-                    <span className="text-xs font-medium text-neutral-900">Efectivo o transferencia</span>
-                    <span className="text-[10px] font-normal text-neutral-500">
-                      S/ 100 de descuento por cada equipo iPhone
-                    </span>
-                  </div>
-                </div>
+                    <div className="flex items-center gap-3 min-w-0">
+                      <RadioGroupItem value={metodo.clave} id={metodo.clave} className="sr-only" />
+                      <div
+                        className={cn(
+                          "w-4 h-4 shrink-0 rounded-full border flex items-center justify-center transition-colors",
+                          seleccionado ? "border-neutral-900 bg-neutral-900" : "border-neutral-300 bg-white"
+                        )}
+                      >
+                        {seleccionado && <div className="w-1.5 h-1.5 bg-white rounded-full" />}
+                      </div>
+                      <div className="flex flex-col min-w-0">
+                        <span className="text-xs font-medium text-neutral-900">{metodo.nombre}</span>
+                        {metodo.descripcion && (
+                          <span className="text-[10px] font-normal text-neutral-500">{metodo.descripcion}</span>
+                        )}
+                      </div>
+                    </div>
 
-                <Banknote className="w-4 h-4 text-neutral-500" />
-              </label>
-            )}
-
-            {/* Mercado Pago (solo si está configurado en el admin) */}
-            {mercadopagoDisponible && (
-            <label
-              className={cn(
-                "flex items-center justify-between p-3.5 cursor-pointer transition-colors",
-                field.value === 'mercadopago' ? "bg-neutral-50/60" : "hover:bg-neutral-50/30"
-              )}
-            >
-              <div className="flex items-center gap-3">
-                <RadioGroupItem value="mercadopago" id="mercadopago" className="sr-only" />
-                <div
-                  className={cn(
-                    "w-4 h-4 rounded-full border flex items-center justify-center transition-colors",
-                    field.value === 'mercadopago' ? "border-neutral-900 bg-neutral-900" : "border-neutral-300 bg-white"
-                  )}
-                >
-                  {field.value === 'mercadopago' && <div className="w-1.5 h-1.5 bg-white rounded-full" />}
-                </div>
-                <div className="flex flex-col">
-                  <span className="text-xs font-medium text-neutral-900">Mercado Pago</span>
-                  <span className="text-[10px] font-normal text-neutral-500">Hasta 12 cuotas sin intereses</span>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-1.5">
-                <div className="h-5 w-8 relative flex items-center justify-center bg-white border border-neutral-200 rounded px-1">
-                  <Image src="/payments/visa.png" alt="Visa" width={28} height={18} className="object-contain" />
-                </div>
-                <div className="h-5 w-8 relative flex items-center justify-center bg-white border border-neutral-200 rounded px-1">
-                  <Image src="/payments/mastercard.png" alt="Mastercard" width={24} height={18} className="object-contain" />
-                </div>
-              </div>
-            </label>
-            )}
-          </RadioGroup>
-        )}
-      />
+                    <div className="shrink-0">
+                      <Logos clave={metodo.clave} />
+                    </div>
+                  </label>
+                );
+              })}
+            </RadioGroup>
+          )}
+        />
+      )}
     </section>
   );
 }

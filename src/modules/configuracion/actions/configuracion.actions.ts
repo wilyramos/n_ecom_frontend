@@ -4,6 +4,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
+import type { CambioMetodoPago } from '../types/configuracion.types';
 
 const API_URL = process.env.API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api';
 
@@ -15,6 +16,7 @@ export interface IAccionPagosResponse {
 export interface CambiosConfiguracionPagos {
   mpRecargoPorcentaje?: number;
   mercadopagoHabilitado?: boolean;
+  metodos?: CambioMetodoPago[];
 }
 
 export async function actualizarConfiguracionPagosAction(
@@ -49,6 +51,8 @@ export async function actualizarConfiguracionPagosAction(
 
     revalidatePath('/admin/configuracion/pagos');
     revalidatePath('/checkout-v2');
+    // La tienda (fichas de producto y tarjetas) también muestra opciones de pago
+    revalidatePath('/', 'layout');
     return { success: true, message: 'Configuración guardada.' };
   } catch (error) {
     console.error('[actualizarConfiguracionPagosAction] Error de conexión:', error);

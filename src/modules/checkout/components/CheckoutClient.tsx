@@ -11,6 +11,7 @@ import CustomerInfo from './form-sections/CustomerInfo';
 import ShippingInfo from './form-sections/ShippingInfo';
 import InvoiceInfo from './form-sections/InvoiceInfo';
 import PaymentSelector from './payment-methods/PaymentSelector';
+import type { MetodoPago } from '@/src/modules/configuracion/types/configuracion.types';
 import {
   CASH_PROVIDER,
   calcularDescuentoEfectivo,
@@ -41,9 +42,11 @@ interface CheckoutClientProps {
   mpRecargoPorcentaje: number;
   /** true si Mercado Pago está habilitado y con credenciales en el admin */
   mercadopagoDisponible: boolean;
+  /** Métodos de pago configurados en el admin (ordenados) */
+  metodosPago: MetodoPago[];
 }
 
-export default function CheckoutClient({ initialCustomerData, isAuth, mpRecargoPorcentaje, mercadopagoDisponible }: CheckoutClientProps) {
+export default function CheckoutClient({ initialCustomerData, isAuth, mpRecargoPorcentaje, metodosPago }: CheckoutClientProps) {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { cart, total, clearCart } = useCartStore();
@@ -58,6 +61,11 @@ export default function CheckoutClient({ initialCustomerData, isAuth, mpRecargoP
   const activeOrderNumberRef = useRef<string | null>(null);
   const activeCulqiTokenRef = useRef<string | null>(null);
   const timeout3DSRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Método preseleccionado: el primero disponible que no dependa del carrito (efectivo solo aplica con iPhone)
+  const disponiblesAdmin = metodosPago.filter((m) => m.disponible);
+  const providerPorDefecto =
+    disponiblesAdmin.find((m) => m.clave !== CASH_PROVIDER)?.clave ?? disponiblesAdmin[0]?.clave ?? 'culqi';
 
   const methods = useForm<CheckoutFormData>({
     defaultValues: {
@@ -89,7 +97,7 @@ export default function CheckoutClient({ initialCustomerData, isAuth, mpRecargoP
       },
       deliveryNotes: '',
       invoiceInfo: { type: 'boleta', documentNumber: '', businessName: '' },
-      payment: { provider: 'culqi', method: 'online', paymentCode: '' },
+      payment: { provider: providerPorDefecto, method: 'online', paymentCode: '' },
       acceptTerms: true,
     },
   });
@@ -103,12 +111,17 @@ export default function CheckoutClient({ initialCustomerData, isAuth, mpRecargoP
   // Pago en efectivo: S/ 100 de descuento por unidad de iPhone (solo si hay iPhone en el carrito)
   const tieneIphone = contarUnidadesIphone(cart) > 0;
 
-  // Si se quita el iPhone del carrito, la opción de efectivo desaparece: volver a tarjetas
+  // Métodos que se muestran: los disponibles en el admin; efectivo solo si hay un iPhone en el carrito
+  const metodosVisibles = disponiblesAdmin.filter((m) => m.clave !== CASH_PROVIDER || tieneIphone);
+  const clavesVisibles = metodosVisibles.map((m) => m.clave).join(',');
+
+  // Si el método elegido deja de mostrarse (por ejemplo, se quita el iPhone del carrito), pasar al primero visible
   useEffect(() => {
-    if (!tieneIphone && methods.getValues('payment.provider') === CASH_PROVIDER) {
-      methods.setValue('payment.provider', 'culqi');
+    const visibles = clavesVisibles ? clavesVisibles.split(',') : [];
+    if (visibles.length > 0 && !visibles.includes(methods.getValues('payment.provider'))) {
+      methods.setValue('payment.provider', visibles[0]);
     }
-  }, [tieneIphone, methods]);
+  }, [clavesVisibles, methods]);
   const descuentoEfectivo = paymentProvider === CASH_PROVIDER ? calcularDescuentoEfectivo(cart) : 0;
   const totalFinalCalculado = total + shippingCost + recargoFinanciero - descuentoEfectivo - descuentoCupon;
 
@@ -397,7 +410,8 @@ export default function CheckoutClient({ initialCustomerData, isAuth, mpRecargoP
   };
 
   const isCulqiWaiting = paymentProvider === 'culqi' && !isScriptLoaded;
-  const isFormLocked = isSubmitting || isCulqiProcessing || cart.length === 0 || isCulqiWaiting;
+  const isFormLocked =
+    isSubmitting || isCulqiProcessing || cart.length === 0 || isCulqiWaiting || metodosVisibles.length === 0;
 
   return (
     <FormProvider {...methods}>
@@ -444,7 +458,7 @@ export default function CheckoutClient({ initialCustomerData, isAuth, mpRecargoP
               <ShippingInfo />
 
               <div>
-                <PaymentSelector showEfectivo={tieneIphone} mercadopagoDisponible={mercadopagoDisponible} />
+                <PaymentSelector metodos={metodosVisibles} />
                 {paymentProvider === 'powerpay' && (
                   <div className="mt-3">
                     <PowerpayCheckoutWidget total={totalFinalCalculado} />

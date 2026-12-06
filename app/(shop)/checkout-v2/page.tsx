@@ -22,6 +22,7 @@ export default async function CheckoutPage() {
       token={session?.token}
       mpRecargoPorcentaje={configPagos.mpRecargoPorcentaje}
       mercadopagoDisponible={configPagos.mercadopagoDisponible}
+      metodosPago={configPagos.metodos}
     />
   );
 }

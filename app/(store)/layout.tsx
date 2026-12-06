@@ -7,7 +7,7 @@ import NavBar from "@/components/navigation/NavBar";
 import ScrollToTop from "@/components/navigation/ScrollToTop";
 import PowerpayHeader from "@/src/components/powerpay/PowerpayHeader";
 import { PagosConfigProvider } from "@/src/components/pagos/PagosConfigContext";
-import { obtenerConfiguracionPagos } from "@/src/modules/configuracion/services/configuracion.service";
+import { metodoDisponible, obtenerConfiguracionPagos } from "@/src/modules/configuracion/services/configuracion.service";
 
 const BASE_URL = "https://www.neoshopimportaciones.com";
 const DEFAULT_IMAGE = `${BASE_URL}/miniaturagris.png`;
@@ -58,6 +58,8 @@ export default async function StoreLayout({
             value={{
                 mpRecargoPorcentaje: configPagos.mpRecargoPorcentaje,
                 mercadopagoDisponible: configPagos.mercadopagoDisponible,
+                powerpayDisponible: metodoDisponible(configPagos, "powerpay"),
+                efectivoDisponible: metodoDisponible(configPagos, "efectivo"),
             }}
         >
             <ScrollToTop />

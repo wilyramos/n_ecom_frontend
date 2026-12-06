@@ -8,7 +8,6 @@ import { CheckCircle2, Circle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
 import { actualizarConfiguracionPagosAction } from '../actions/configuracion.actions';
 import type { ConfiguracionPagos } from '../services/configuracion.service';
@@ -17,7 +16,8 @@ const EJEMPLO_BASE = 1000;
 
 export default function MercadoPagoConfigForm({ valorInicial }: { valorInicial: ConfiguracionPagos }) {
   const [valor, setValor] = useState<string>(String(valorInicial.mpRecargoPorcentaje));
-  const [habilitado, setHabilitado] = useState(valorInicial.mercadopagoHabilitado);
+  // El interruptor está en la lista de métodos de pago; aquí solo se muestra su estado
+  const habilitado = valorInicial.mercadopagoHabilitado;
   const [estado, setEstado] = useState(valorInicial);
   const [guardando, setGuardando] = useState(false);
 
@@ -29,7 +29,7 @@ export default function MercadoPagoConfigForm({ valorInicial }: { valorInicial: 
   const requisitos = [
     { texto: 'Credenciales de Mercado Pago cargadas en el servidor (MP_ACCESS_TOKEN)', ok: estado.mercadopagoCredenciales },
     { texto: 'Recargo válido (entre 0 y 100 %)', ok: recargoValido },
-    { texto: 'Mercado Pago habilitado en esta configuración', ok: habilitado },
+    { texto: 'Mercado Pago habilitado en la lista de métodos de pago', ok: habilitado },
   ];
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -39,15 +39,13 @@ export default function MercadoPagoConfigForm({ valorInicial }: { valorInicial: 
       return;
     }
     setGuardando(true);
-    const res = await actualizarConfiguracionPagosAction({ mpRecargoPorcentaje: numero, mercadopagoHabilitado: habilitado });
+    const res = await actualizarConfiguracionPagosAction({ mpRecargoPorcentaje: numero });
     setGuardando(false);
     if (res.success) {
       toast.success(res.message);
       setEstado((prev) => ({
         ...prev,
         mpRecargoPorcentaje: numero,
-        mercadopagoHabilitado: habilitado,
-        mercadopagoDisponible: prev.mercadopagoCredenciales && habilitado,
       }));
     } else {
       toast.error(res.message);
@@ -56,14 +54,6 @@ export default function MercadoPagoConfigForm({ valorInicial }: { valorInicial: 
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6 max-w-md">
-      <div className="flex items-start justify-between gap-4 rounded-md border border-zinc-200 p-3">
-        <div className="space-y-0.5">
-          <Label htmlFor="mpHabilitado">Mostrar Mercado Pago en el checkout</Label>
-          <p className="text-xs text-neutral-500">Solo aparece si todos los requisitos están cumplidos.</p>
-        </div>
-        <Switch id="mpHabilitado" checked={habilitado} onCheckedChange={setHabilitado} />
-      </div>
-
       <div className="space-y-1.5">
         <Label htmlFor="mpRecargo">Recargo por pagar con Mercado Pago (%)</Label>
         <Input

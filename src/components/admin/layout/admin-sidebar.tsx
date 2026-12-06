@@ -114,6 +114,7 @@ const sections: NavSection[] = [
       { href: "/admin/clientes", label: "Clientes", icon: UserRound },
       { href: "/admin/tickets-v2", label: "Comprobantes", icon: FileText },
       { href: "/admin/cupones", label: "Cupones", icon: Ticket },
+      { href: "/admin/configuracion/pagos", label: "Métodos de pago", icon: CreditCard },
     ],
   },
   {
@@ -161,7 +162,6 @@ const sections: NavSection[] = [
       { href: "#", label: "Boletas y facturas (SUNAT)", icon: FileText, soon: true },
       { href: "#", label: "Correo y newsletter", icon: Mail, soon: true },
       { href: "#", label: "Programa de puntos", icon: Gift, soon: true },
-      { href: "#", label: "Métodos de pago", icon: CreditCard, soon: true },
     ],
   },
   {

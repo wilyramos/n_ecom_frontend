@@ -100,17 +100,37 @@ export default function RootLayout({
                     dangerouslySetInnerHTML={{
                         __html: JSON.stringify({
                             "@context": "https://schema.org",
-                            "@type": "Organization",
-                            "name": "Neoshop Importaciones",
-                            "url": "https://www.neoshopimportaciones.com",
-                            "logo": "https://www.neoshopimportaciones.com/miniaturagris.png",
-                            "description": "Tienda online de iPhone, accesorios y tecnología en Perú",
-                            "contactPoint": {
-                                "@type": "ContactPoint",
-                                "telephone": "+51-902-900-653",
-                                "contactType": "Customer Service",
-                                "availableLanguage": ["es"]
-                            }
+                            "@graph": [
+                                {
+                                    "@type": "Organization",
+                                    "@id": "https://www.neoshopimportaciones.com/#organization",
+                                    "name": "Neoshop Importaciones",
+                                    "url": "https://www.neoshopimportaciones.com",
+                                    "logo": "https://www.neoshopimportaciones.com/miniaturagris.png",
+                                    "description": "Tienda online de iPhone, accesorios y tecnología en Perú",
+                                    "sameAs": [
+                                        "https://www.instagram.com/neoshopimportaciones",
+                                        "https://www.facebook.com/people/Neoshop-Importaciones/61574230740862/"
+                                    ],
+                                    "contactPoint": {
+                                        "@type": "ContactPoint",
+                                        "telephone": "+51-902-900-653",
+                                        "contactType": "Customer Service",
+                                        "areaServed": "PE",
+                                        "availableLanguage": ["es"]
+                                    }
+                                },
+                                {
+                                    // Nombre del sitio que muestra Google en los resultados
+                                    "@type": "WebSite",
+                                    "@id": "https://www.neoshopimportaciones.com/#website",
+                                    "name": "Neoshop Importaciones",
+                                    "alternateName": ["Neoshop", "neoshopimportaciones.com"],
+                                    "url": "https://www.neoshopimportaciones.com",
+                                    "inLanguage": "es-PE",
+                                    "publisher": { "@id": "https://www.neoshopimportaciones.com/#organization" }
+                                }
+                            ]
                         }),
                     }}
                 />

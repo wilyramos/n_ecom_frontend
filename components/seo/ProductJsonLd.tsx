@@ -1,6 +1,7 @@
 
 import type { ProductWithCategoryResponse } from "@/src/schemas";
 import { SITE_URL } from "@/lib/site";
+import { DEVOLUCION_JSONLD, ENVIO_JSONLD } from "@/lib/seo-politicas";
 
 const BASE_URL = SITE_URL;
 
@@ -102,6 +103,8 @@ export default function ProductJsonLd({ producto }: Props) {
                             availability,
                             itemCondition: "https://schema.org/NewCondition",
                             seller,
+                            shippingDetails: ENVIO_JSONLD,
+                            hasMerchantReturnPolicy: DEVOLUCION_JSONLD,
                         }
                         : {
                             "@type": "Offer",
@@ -111,6 +114,8 @@ export default function ProductJsonLd({ producto }: Props) {
                             availability,
                             itemCondition: "https://schema.org/NewCondition",
                             seller,
+                            shippingDetails: ENVIO_JSONLD,
+                            hasMerchantReturnPolicy: DEVOLUCION_JSONLD,
                         },
             }
             : {}),

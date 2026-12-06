@@ -10,6 +10,7 @@ const navigation = {
     tienda: [
         { label: "Explorar catálogo", href: routes.catalog() },
         { label: "Iphones", href: "/catalogo/iphone" },
+        { label: "Lista de precios", href: "/precios" },
     ],
     soporte: [
         { label: "Centro de ayuda", href: "/hc/contacto-y-soporte" },

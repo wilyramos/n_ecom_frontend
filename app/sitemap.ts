@@ -12,6 +12,49 @@ export const revalidate = 3600;
 type Products = Awaited<ReturnType<typeof GetAllProductsSlug>>;
 type Categories = Awaited<ReturnType<typeof getCategories>>;
 
+type CatalogPath = {
+    path: string;
+    type: "category" | "brand" | "category-brand" | "category-line" | "category-brand-line";
+    productCount: number;
+    lastModified: string;
+};
+
+/** Páginas del CMS que deben indexarse (se publican solo si existen y están activas) */
+const CMS_SLUGS = ["terminos-y-condiciones", "cambios-devoluciones"];
+
+/**
+ * Combinaciones de catálogo con productos activos (categoría, marca, línea y sus
+ * cruces), calculadas por el backend sin duplicados ni slugs ambiguos.
+ * Devuelve null si el endpoint falla, para usar las categorías como respaldo.
+ */
+async function getCatalogPaths(): Promise<CatalogPath[] | null> {
+    try {
+        const res = await fetch(`${process.env.API_URL}/seo/catalog-paths`, {
+            next: { revalidate: 3600 },
+        });
+        if (!res.ok) return null;
+        const json = await res.json();
+        return Array.isArray(json.paths) ? (json.paths as CatalogPath[]) : null;
+    } catch (error) {
+        console.error("Sitemap: error obteniendo rutas de catálogo", error);
+        return null;
+    }
+}
+
+/** Devuelve la fecha de actualización de una página del CMS, o null si no está publicada */
+async function getCmsPage(slug: string): Promise<{ slug: string; updatedAt?: string } | null> {
+    try {
+        const res = await fetch(`${process.env.API_URL}/pages/slug/${slug}`, {
+            next: { revalidate: 3600 },
+        });
+        if (!res.ok) return null;
+        const json = await res.json();
+        return json?.data?.slug ? { slug: json.data.slug, updatedAt: json.data.updatedAt } : null;
+    } catch {
+        return null;
+    }
+}
+
 function getValidDate(value?: string | Date | null): Date {
     if (!value) return new Date();
 
@@ -65,6 +108,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             priority: 0.7,
         },
         {
+            url: `${BASE_URL}/hc`,
+            lastModified: now,
+            changeFrequency: "monthly",
+            priority: 0.5,
+        },
+        {
             url: `${BASE_URL}/hc/contacto-y-soporte`,
             lastModified: now,
             changeFrequency: "monthly",
@@ -104,7 +153,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
     // Si la API falla, se publican igualmente las rutas estáticas en lugar de
     // devolver error (getCategories llama a notFound() ante una respuesta no OK).
-    const [products, categories]: [Products, Categories] =
+    const [products, categories, catalogPaths, cmsPages] =
         await Promise.all([
             GetAllProductsSlug().catch((error) => {
                 console.error("Sitemap: error obteniendo productos", error);
@@ -114,10 +163,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
                 console.error("Sitemap: error obteniendo categorías", error);
                 return [] as Categories;
             }),
+            getCatalogPaths(),
+            Promise.all(CMS_SLUGS.map(getCmsPage)),
         ]);
 
     // Productos: /productos/[slug]
-    const productRoutes: MetadataRoute.Sitemap = products
+    const productRoutes: MetadataRoute.Sitemap = (products as Products)
         .filter(isValidSlug)
         .map((product) => ({
             url: `${BASE_URL}/productos/${encodeURIComponent(product.slug)}`,
@@ -126,14 +177,47 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             priority: 0.8,
         }));
 
-    // Categorías: /catalogo/[slug]
-    const categoryRoutes: MetadataRoute.Sitemap = categories
-        .filter(isValidSlug)
-        .map((category) => ({
-            url: `${BASE_URL}/catalogo/${encodeURIComponent(category.slug)}`,
-            lastModified: getValidDate(category.updatedAt),
+    // Catálogo: solo combinaciones con productos (una categoría vacía no se indexa).
+    // Si el endpoint falla, se usan todas las categorías como antes.
+    const categoryRoutes: MetadataRoute.Sitemap = catalogPaths
+        ? catalogPaths.map((entry) => ({
+            url: `${BASE_URL}${entry.path}`,
+            lastModified: getValidDate(entry.lastModified),
             changeFrequency: "weekly",
-            priority: 0.7,
+            priority: entry.type === "category" || entry.type === "brand" ? 0.8 : 0.6,
+        }))
+        : (categories as Categories)
+            .filter(isValidSlug)
+            .map((category) => ({
+                url: `${BASE_URL}/catalogo/${encodeURIComponent(category.slug)}`,
+                lastModified: getValidDate(category.updatedAt),
+                changeFrequency: "weekly",
+                priority: 0.7,
+            }));
+
+    // Listas de precios: /precios y /precios/[categoria] (solo categorías con productos)
+    const priceRoutes: MetadataRoute.Sitemap = catalogPaths
+        ? [
+            { url: `${BASE_URL}/precios`, lastModified: now, changeFrequency: "daily", priority: 0.8 },
+            ...catalogPaths
+                .filter((entry) => entry.type === "category")
+                .map((entry) => ({
+                    url: `${BASE_URL}${entry.path.replace("/catalogo/", "/precios/")}`,
+                    lastModified: getValidDate(entry.lastModified),
+                    changeFrequency: "daily" as const,
+                    priority: 0.8,
+                })),
+        ]
+        : [];
+
+    // Páginas legales del CMS: /[slug]
+    const cmsRoutes: MetadataRoute.Sitemap = cmsPages
+        .filter((page): page is { slug: string; updatedAt?: string } => page !== null)
+        .map((page) => ({
+            url: `${BASE_URL}/${encodeURIComponent(page.slug)}`,
+            lastModified: getValidDate(page.updatedAt),
+            changeFrequency: "yearly",
+            priority: 0.3,
         }));
 
     // Eliminar URLs duplicadas.
@@ -145,6 +229,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     for (const route of [
         ...staticRoutes,
         ...categoryRoutes,
+        ...priceRoutes,
+        ...cmsRoutes,
         ...productRoutes,
     ]) {
         uniqueRoutes.set(route.url, route);

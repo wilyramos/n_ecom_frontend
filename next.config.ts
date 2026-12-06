@@ -10,6 +10,9 @@ const nextConfig: NextConfig = {
   },
   
   images: {
+    // Optimización vía Cloudinary (ver lib/cloudinary-loader.ts) en lugar de la de Vercel
+    loader: "custom",
+    loaderFile: "./lib/cloudinary-loader.ts",
     remotePatterns: [
       { protocol: "https", hostname: "res.cloudinary.com" },
       { protocol: "https", hostname: "www.neoshopimportaciones.com" },

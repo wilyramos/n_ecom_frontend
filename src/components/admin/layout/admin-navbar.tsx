@@ -7,9 +7,10 @@ import { usePathname } from "next/navigation";
 import {
   Sidebar,
   ChevronRight,
-  Bell, LayoutGrid
+  LayoutGrid
 } from "lucide-react";
 import { AdminUserMenu } from "./admin-user-menu";
+import { AdminNotificaciones } from "@/src/modules/notificaciones/components/AdminNotificaciones";
 import { User } from "@/src/schemas";
 
 const routeNames: Record<string, string> = {
@@ -101,14 +102,7 @@ export function AdminNavbar({ onToggleSidebar, user }: AdminNavbarProps) {
       <div className="flex items-center gap-2 sm:gap-2.5">
       
 
-        <button
-          type="button"
-          className="relative flex h-8 w-8 items-center justify-center rounded-lg text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 transition-colors cursor-pointer"
-          aria-label="Ver notificaciones"
-        >
-          <Bell className="h-4 w-4 stroke-[1.8]" />
-          <span className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-blue-600 ring-2 ring-white" />
-        </button>
+        {(user.rol === "administrador" || user.rol === "vendedor") && <AdminNotificaciones />}
 
         <div className="h-4 w-px bg-zinc-200 hidden sm:block" />
 

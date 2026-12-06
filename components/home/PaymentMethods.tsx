@@ -1,35 +1,34 @@
 // File: frontend/components/home/PaymentMethods.tsx
+"use client";
 
 import Image from "next/image";
 import { cn } from "@/lib/utils";
+import { usePagosConfig } from "@/src/components/pagos/PagosConfigContext";
 
 type Props = {
     size?: "sm" | "md";
     className?: string;
 };
 
+/** Fila de logos de medios de pago. Se configuran en Admin → Métodos de pago → Logos. */
 export default function PaymentMethods({ size = "md", className }: Props) {
-    const methods = [
-        { src: "/payments/cuotealo.webp", alt: "Cutealo" },
-        { src: "/payments/bcp.png", alt: "BCP" },
-        { src: "/payments/interbank.png", alt: "Interbank" },
-        { src: "/payments/scotiabank.png", alt: "Scotiabank" },
-        { src: "/payments/bbva.webp", alt: "BBVA" },
-        { src: "/payments/diners.png", alt: "Diners Club" },
-    ];
+    const { logosPago } = usePagosConfig();
+
+    if (logosPago.length === 0) return null;
 
     const isSmall = size === "sm";
 
     return (
         <div className={cn("flex items-center", isSmall ? "gap-1.5" : "gap-2 md:gap-4", className)}>
-            {methods.map(({ src, alt }) => (
+            {logosPago.map(({ imagen, nombre }) => (
                 <div
-                    key={alt}
+                    key={`${nombre}-${imagen}`}
                     className={cn("relative shrink-0", isSmall ? "w-7 h-4" : "w-12 h-8")}
+                    title={nombre}
                 >
                     <Image
-                        src={src}
-                        alt={alt}
+                        src={imagen}
+                        alt={nombre}
                         fill
                         className="object-contain"
                         sizes={isSmall ? "28px" : "48px"}

@@ -7,6 +7,7 @@ import { AdminCardWrapper } from '@/src/components/admin/layout/admin-card-wrapp
 import { obtenerConfiguracionPagos } from '@/src/modules/configuracion/services/configuracion.service';
 import MetodosPagoConfig from '@/src/modules/configuracion/components/MetodosPagoConfig';
 import MercadoPagoConfigForm from '@/src/modules/configuracion/components/MercadoPagoConfigForm';
+import LogosPagoConfig from '@/src/modules/configuracion/components/LogosPagoConfig';
 
 export const metadata = { title: 'Métodos de pago - Panel de Administración' };
 
@@ -25,6 +26,19 @@ export default async function ConfiguracionPagosPage() {
       >
         {null}
       </AdminActionBar>
+
+      <AdminCardWrapper
+        padding="default"
+        title="Logos de medios de pago"
+        description="Los logos que se muestran en el pie de página y en la ficha de cada producto (Cuotéalo, bancos, tarjetas, billeteras). Puedes subir nuevos, ordenarlos u ocultarlos."
+        className="border-zinc-200/80 shadow-2xs"
+      >
+        <LogosPagoConfig
+          key={JSON.stringify(configuracion.logos)}
+          logosIniciales={configuracion.logos}
+          porDefecto={configuracion.logosPorDefecto}
+        />
+      </AdminCardWrapper>
 
       <AdminCardWrapper
         padding="default"

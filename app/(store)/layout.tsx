@@ -60,6 +60,7 @@ export default async function StoreLayout({
                 mercadopagoDisponible: configPagos.mercadopagoDisponible,
                 powerpayDisponible: metodoDisponible(configPagos, "powerpay"),
                 efectivoDisponible: metodoDisponible(configPagos, "efectivo"),
+                logosPago: configPagos.logos.filter((logo) => logo.activo),
             }}
         >
             <ScrollToTop />

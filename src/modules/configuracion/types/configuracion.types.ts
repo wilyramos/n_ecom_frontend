@@ -16,6 +16,24 @@ export interface MetodoPago {
   disponible: boolean;
 }
 
+/** Logo de un medio de pago que se muestra en la tienda (footer y ficha de producto) */
+export interface LogoPago {
+  nombre: string;
+  /** URL de Cloudinary o ruta local de /public (ej. /payments/bcp.png) */
+  imagen: string;
+  activo: boolean;
+}
+
+/** Los logos que la tienda mostraba antes de ser configurables (mismos que el backend) */
+export const LOGOS_PAGO_POR_DEFECTO: LogoPago[] = [
+  { nombre: 'Cuotéalo', imagen: '/payments/cuotealo.webp', activo: true },
+  { nombre: 'BCP', imagen: '/payments/bcp.png', activo: true },
+  { nombre: 'Interbank', imagen: '/payments/interbank.png', activo: true },
+  { nombre: 'Scotiabank', imagen: '/payments/scotiabank.png', activo: true },
+  { nombre: 'BBVA', imagen: '/payments/bbva.webp', activo: true },
+  { nombre: 'Diners Club', imagen: '/payments/diners.png', activo: true },
+];
+
 export interface ConfiguracionPagos {
   mpRecargoPorcentaje: number;
   /** Interruptor del admin */
@@ -26,6 +44,10 @@ export interface ConfiguracionPagos {
   mercadopagoDisponible: boolean;
   /** Métodos de pago ordenados */
   metodos: MetodoPago[];
+  /** Logos de medios de pago en orden (incluye inactivos) */
+  logos: LogoPago[];
+  /** true si son los logos de fábrica (el admin aún no los editó) */
+  logosPorDefecto: boolean;
 }
 
 export interface CambioMetodoPago {

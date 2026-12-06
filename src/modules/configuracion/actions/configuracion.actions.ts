@@ -4,7 +4,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
-import type { CambioMetodoPago } from '../types/configuracion.types';
+import type { CambioMetodoPago, LogoPago } from '../types/configuracion.types';
 
 const API_URL = process.env.API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api';
 
@@ -17,6 +17,8 @@ export interface CambiosConfiguracionPagos {
   mpRecargoPorcentaje?: number;
   mercadopagoHabilitado?: boolean;
   metodos?: CambioMetodoPago[];
+  /** Reemplaza la lista completa de logos */
+  logos?: LogoPago[];
 }
 
 export async function actualizarConfiguracionPagosAction(

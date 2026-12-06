@@ -1,9 +1,15 @@
 // File: frontend/src/modules/configuracion/services/configuracion.service.ts
 
 import 'server-only';
-import type { ClaveMetodoPago, ConfiguracionPagos, MetodoPago } from '../types/configuracion.types';
+import {
+  LOGOS_PAGO_POR_DEFECTO,
+  type ClaveMetodoPago,
+  type ConfiguracionPagos,
+  type LogoPago,
+  type MetodoPago,
+} from '../types/configuracion.types';
 
-export type { ClaveMetodoPago, ConfiguracionPagos, MetodoPago } from '../types/configuracion.types';
+export type { ClaveMetodoPago, ConfiguracionPagos, LogoPago, MetodoPago } from '../types/configuracion.types';
 
 const API_URL = process.env.API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api';
 
@@ -47,12 +53,23 @@ function normalizarMetodos(data: Record<string, unknown>, mercadopagoDisponible:
   }).sort((a, b) => a.orden - b.orden);
 }
 
+/** Logos válidos de la respuesta; si el backend no los envía (versión anterior), los de siempre */
+function normalizarLogos(data: Record<string, unknown>): { logos: LogoPago[]; logosPorDefecto: boolean } {
+  if (!Array.isArray(data.logos)) return { logos: LOGOS_PAGO_POR_DEFECTO, logosPorDefecto: true };
+  const logos = (data.logos as Partial<LogoPago>[])
+    .filter((l) => typeof l?.imagen === 'string' && l.imagen && typeof l.nombre === 'string')
+    .map((l) => ({ nombre: l.nombre as string, imagen: l.imagen as string, activo: l.activo !== false }));
+  return { logos, logosPorDefecto: data.logosPorDefecto === true };
+}
+
 const CONFIGURACION_POR_DEFECTO: ConfiguracionPagos = {
   mpRecargoPorcentaje: MP_RECARGO_DEFAULT,
   mercadopagoHabilitado: false,
   mercadopagoCredenciales: false,
   mercadopagoDisponible: false,
   metodos: normalizarMetodos({}, false),
+  logos: LOGOS_PAGO_POR_DEFECTO,
+  logosPorDefecto: true,
 };
 
 /** Configuración de pagos del panel admin y del checkout (solo servidor). Si el backend no responde, MP queda oculto. */
@@ -71,6 +88,7 @@ export async function obtenerConfiguracionPagos(): Promise<ConfiguracionPagos> {
       mercadopagoCredenciales: data.mercadopagoCredenciales === true,
       mercadopagoDisponible,
       metodos: normalizarMetodos(data, mercadopagoDisponible),
+      ...normalizarLogos(data),
     };
   } catch (error) {
     console.error('[obtenerConfiguracionPagos] Error al consultar configuración:', error);

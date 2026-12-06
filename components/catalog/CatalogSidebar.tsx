@@ -11,17 +11,32 @@ import {
     AccordionItem,
     AccordionTrigger,
 } from "@/components/ui/accordion";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Slider } from "@/components/ui/slider";
 import ActiveFiltersSidebar from "./ActiveFiltersSidebar";
 import ColorCircle from "../ui/ColorCircle";
-import { LuX } from "react-icons/lu";
+import { LuCheck, LuX } from "react-icons/lu";
 
 interface Props {
     filters: CatalogFilters;
+    /** Dentro del drawer móvil: el drawer ya tiene su propio título y botón "Limpiar". */
+    inDrawer?: boolean;
 }
 
-export default function CatalogSidebar({ filters }: Props) {
+/** Cantidad de opciones visibles antes de "Ver más". */
+const VISIBLES = 6;
+
+const formatoSoles = (n: number) => `S/ ${n.toLocaleString("es-PE")}`;
+
+const parseStorageToValue = (valueStr: string): number => {
+    const match = valueStr.toLowerCase().replace(/\s+/g, "").match(/^(\d+(?:\.\d+)?)(gb|tb|mb)$/);
+    if (!match) return 0;
+    const num = parseFloat(match[1]);
+    if (match[2] === "tb") return num * 1024;
+    if (match[2] === "mb") return num / 1024;
+    return num;
+};
+
+export default function CatalogSidebar({ filters, inDrawer = false }: Props) {
     const router = useRouter();
     const searchParams = useSearchParams();
 
@@ -34,17 +49,16 @@ export default function CatalogSidebar({ filters }: Props) {
         isBrandActive,
         isLineActive,
         hasFilters,
+        activeCount,
         clearFilters,
     } = useCatalogNav();
 
+    // ---------- Precio ----------
     const limitPrices = useMemo(() => {
         const fallback = { min: 0, max: 5000 };
-        if (!filters.price || filters.price.length === 0) return fallback;
-        const record = filters.price[0];
-        return {
-            min: record.min ?? fallback.min,
-            max: record.max ?? fallback.max
-        };
+        const record = filters.price?.[0];
+        if (!record) return fallback;
+        return { min: record.min ?? fallback.min, max: record.max ?? fallback.max };
     }, [filters.price]);
 
     const currentPriceRange = useMemo(() => {
@@ -60,11 +74,11 @@ export default function CatalogSidebar({ filters }: Props) {
     ]);
 
     useEffect(() => {
-        if (currentPriceRange) {
-            setPriceRangeValue([currentPriceRange.min, currentPriceRange.max]);
-        } else {
-            setPriceRangeValue([limitPrices.min, limitPrices.max]);
-        }
+        setPriceRangeValue(
+            currentPriceRange
+                ? [currentPriceRange.min, currentPriceRange.max]
+                : [limitPrices.min, limitPrices.max]
+        );
     }, [currentPriceRange, limitPrices]);
 
     useEffect(() => {
@@ -90,273 +104,312 @@ export default function CatalogSidebar({ filters }: Props) {
         return () => clearTimeout(delayDebounce);
     }, [priceRangeValue, limitPrices, currentPriceRange, searchParams, router]);
 
+    // ---------- Orden de opciones ----------
     const sortedFilters = useMemo(() => {
-        const parseStorageToValue = (valueStr: string): number => {
-            const cleanStr = valueStr.toLowerCase().replace(/\s+/g, "");
-            const match = cleanStr.match(/^(\d+(?:\.\d+)?)(gb|tb|mb)$/);
-
-            if (!match) return 0;
-
-            const num = parseFloat(match[1]);
-            const unit = match[2];
-
-            switch (unit) {
-                case "tb": return num * 1024;
-                case "gb": return num;
-                case "mb": return num / 1024;
-                default: return num;
-            }
-        };
+        const porNombre = <T extends { nombre: string }>(list: T[]) =>
+            [...list].sort((a, b) => a.nombre.localeCompare(b.nombre));
 
         return {
-            categories: [...filters.categories].sort((a, b) => a.nombre.localeCompare(b.nombre)),
-            brands: [...filters.brands].sort((a, b) => a.nombre.localeCompare(b.nombre)),
-            lines: [...filters.lines].sort((a, b) => a.nombre.localeCompare(b.nombre)),
+            categories: porNombre(filters.categories),
+            brands: porNombre(filters.brands),
+            lines: porNombre(filters.lines),
             atributos: [...filters.atributos]
                 .sort((a, b) => a.name.localeCompare(b.name))
                 .map((attr) => {
-                    const isStorageAttribute =
-                        attr.name.toLowerCase().includes("almacenamiento") ||
-                        attr.name.toLowerCase().includes("capacidad") ||
-                        attr.name.toLowerCase().includes("memoria");
+                    const nombre = attr.name.toLowerCase();
+                    const isStorage =
+                        nombre.includes("almacenamiento") ||
+                        nombre.includes("capacidad") ||
+                        nombre.includes("memoria");
 
-                    const sortedValues = [...attr.values].sort((a, b) => {
-                        if (isStorageAttribute) {
+                    const values = [...attr.values].sort((a, b) => {
+                        if (isStorage) {
                             const valA = parseStorageToValue(a.value);
                             const valB = parseStorageToValue(b.value);
-
-                            if (valA !== 0 || valB !== 0) {
-                                return valA - valB;
-                            }
+                            if (valA !== 0 || valB !== 0) return valA - valB;
                         }
                         return a.value.localeCompare(b.value);
                     });
 
-                    return {
-                        ...attr,
-                        values: sortedValues,
-                    };
+                    return { ...attr, values };
                 }),
         };
     }, [filters]);
 
-    const defaultExpanded = useMemo(() => [
-        "item-price",
-        "item-categories",
-    ], []);
+    // Secciones abiertas: siempre categorías y precio, más las que tengan algo seleccionado
+    const defaultExpanded = useMemo(() => {
+        const abiertas = ["categorias", "precio"];
+        if (filters.brands.some((b) => isBrandActive(b.slug))) abiertas.push("marcas");
+        if (filters.lines.some((l) => isLineActive(l.slug))) abiertas.push("modelos");
+        filters.atributos.forEach((attr) => {
+            if (searchParams.getAll(attr.name).length > 0) abiertas.push(`attr-${attr.name}`);
+        });
+        return abiertas;
+        // Solo al montar: después el usuario decide qué abrir o cerrar
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    const precioActivo = currentPriceRange !== null;
 
     return (
-        <div className="w-full pb-12 select-none px-1 py-4 rounded-3xl">
-            <div className="mb-6 pb-4 border-b border-border-default">
-                <div className="flex items-center justify-between mb-3">
-                    <h2 className="text-xs font-bold uppercase tracking-widest text-brand-gris">
+        <div className={cn("w-full select-none", inDrawer ? "pb-4" : "pb-12")}>
+            {/* Encabezado + filtros activos */}
+            {!inDrawer && (
+                <div className="flex items-center justify-between pb-3">
+                    <h2 className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-brand-charcoal">
                         Filtros
+                        {activeCount > 0 && (
+                            <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-charcoal px-1 text-[10px] font-semibold text-white">
+                                {activeCount}
+                            </span>
+                        )}
                     </h2>
                     {hasFilters && (
                         <button
+                            type="button"
                             onClick={clearFilters}
-                            className="text-[11px] font-semibold text-fg-muted hover:text-brand-gris transition-colors flex items-center gap-1"
+                            className="flex items-center gap-1 text-[11px] font-semibold text-fg-muted transition-colors hover:text-brand-charcoal"
                         >
-                            <LuX className="w-3 h-3" />
+                            <LuX className="h-3 w-3" />
                             Limpiar
                         </button>
                     )}
                 </div>
+            )}
 
-                {hasFilters && (
-                    <div className="mb-0">
-                        <ActiveFiltersSidebar compact />
-                    </div>
-                )}
-            </div>
+            {hasFilters && (
+                <div className="pb-4">
+                    <ActiveFiltersSidebar compact />
+                </div>
+            )}
 
             <Accordion
                 type="multiple"
-                className="w-full space-y-4"
+                className="w-full border-t border-border-default"
                 defaultValue={defaultExpanded}
             >
-                {/* PRECIO */}
-                <AccordionItem value="item-price" className="border-0">
-                    <AccordionTrigger className="text-xs font-bold uppercase tracking-wider text-brand-gris hover:no-underline py-2 px-0">
-                        Precio
-                    </AccordionTrigger>
-                    <AccordionContent className="pt-4 pb-2 px-1">
-                        <div className="space-y-5">
-                            <Slider
-                                min={limitPrices.min}
-                                max={limitPrices.max}
-                                step={10}
-                                value={priceRangeValue}
-                                onValueChange={(val) => setPriceRangeValue(val as [number, number])}
-                                className="w-full"
-                            />
-                            <div className="flex items-center justify-between text-xs font-medium text-brand-gris">
-                                <span>S/. {priceRangeValue[0]}</span>
-                                <span>S/. {priceRangeValue[1]}</span>
-                            </div>
-                        </div>
-                    </AccordionContent>
-                </AccordionItem>
-
                 {/* CATEGORÍAS */}
                 {sortedFilters.categories.length > 0 && (
-                    <AccordionItem value="item-categories" className="border-0">
-                        <AccordionTrigger className="text-xs font-bold uppercase tracking-wider text-brand-gris hover:no-underline py-2 px-0">
-                            Categorías
-                        </AccordionTrigger>
-                        <AccordionContent className="pt-3 pb-0 px-0">
-                            <div className="flex flex-col gap-2">
-                                {sortedFilters.categories.map((cat) => {
-                                    const active = isCategoryActive(cat.slug);
-                                    return (
-                                        <button
-                                            key={cat.id}
-                                            onClick={() => setCategory(cat.slug)}
-                                            className={cn(
-                                                "flex items-center justify-between px-4 py-2 text-xs border rounded-3xl transition-all duration-200 font-medium text-left",
-                                                active
-                                                    ? "bg-brand-gris/15 border-[var(--color-brand-action)] text-[var(--color-brand-charcoal)] font-semibold"
-                                                    : "border-border-default bg-surface-primary text-brand-gris hover:border-brand-gris"
-                                            )}
-                                        >
-                                            <span>{cat.nombre}</span>
-                                            <span className={cn("text-[10px]", active ? "text-[var(--color-brand-charcoal)]/70 font-semibold" : "text-fg-muted")}>
-                                                ({cat.count})
-                                            </span>
-                                        </button>
-                                    );
-                                })}
-                            </div>
-                        </AccordionContent>
-                    </AccordionItem>
+                    <FilterSection
+                        value="categorias"
+                        title="Categoría"
+                        activos={sortedFilters.categories.filter((c) => isCategoryActive(c.slug)).length}
+                    >
+                        <OptionList
+                            items={sortedFilters.categories.map((cat) => ({
+                                key: cat.id,
+                                label: cat.nombre,
+                                count: cat.count,
+                                active: isCategoryActive(cat.slug),
+                                onClick: () => setCategory(cat.slug),
+                            }))}
+                            radio
+                        />
+                    </FilterSection>
                 )}
 
                 {/* MARCAS */}
                 {sortedFilters.brands.length > 0 && (
-                    <AccordionItem value="item-brands" className="border-0">
-                        <AccordionTrigger className="text-xs font-bold uppercase tracking-wider text-brand-gris hover:no-underline py-2 px-0">
-                            Marcas
-                        </AccordionTrigger>
-                        <AccordionContent className="pt-3 pb-0 px-0">
-                            <div className="flex flex-col gap-1.5 max-h-[300px] overflow-y-auto pr-1">
-                                {sortedFilters.brands.map((brand) => {
-                                    const active = isBrandActive(brand.slug);
-                                    return (
-                                        <div
-                                            key={brand.id}
-                                            onClick={() => setBrand(brand.slug)}
-                                            className={cn(
-                                                "flex items-center justify-between px-4 py-2 rounded-3xl border cursor-pointer transition-all duration-150",
-                                                active
-                                                    ? "border-[var(--color-brand-charcoal)] bg-[var(--color-brand-silver-border)] font-medium"
-                                                    : "border-border-default bg-surface-primary hover:border-brand-gris"
-                                            )}
-                                        >
-                                            <div className="flex items-center gap-2.5 flex-1 min-w-0">
-                                                <Checkbox checked={active} />
-                                                <span className="text-xs font-medium text-brand-gris truncate">
-                                                    {brand.nombre}
-                                                </span>
-                                            </div>
-                                            <span className="text-fg-muted text-[10px] ml-2 shrink-0">
-                                                ({brand.count})
-                                            </span>
-                                        </div>
-                                    );
-                                })}
-                            </div>
-                        </AccordionContent>
-                    </AccordionItem>
+                    <FilterSection
+                        value="marcas"
+                        title="Marca"
+                        activos={sortedFilters.brands.filter((b) => isBrandActive(b.slug)).length}
+                    >
+                        <OptionList
+                            items={sortedFilters.brands.map((brand) => ({
+                                key: brand.id,
+                                label: brand.nombre,
+                                count: brand.count,
+                                active: isBrandActive(brand.slug),
+                                onClick: () => setBrand(brand.slug),
+                            }))}
+                        />
+                    </FilterSection>
                 )}
 
                 {/* MODELOS */}
                 {sortedFilters.lines.length > 0 && (
-                    <AccordionItem value="item-lines" className="border-0">
-                        <AccordionTrigger className="text-xs font-bold uppercase tracking-wider text-brand-gris hover:no-underline py-2 px-0">
-                            Modelos
-                        </AccordionTrigger>
-                        <AccordionContent className="pt-3 pb-0 px-0">
-                            <div className="flex flex-col gap-1 max-h-[300px] overflow-y-auto pr-1">
-                                {sortedFilters.lines.map((line) => {
-                                    const active = isLineActive(line.slug);
-                                    return (
-                                        <div
-                                            key={line.id}
-                                            onClick={() => setLine(line.slug)}
-                                            className={cn(
-                                                "flex items-center justify-between px-4 py-2 rounded-3xl border cursor-pointer transition-colors duration-150",
-                                                active 
-                                                    ? "border-[var(--color-brand-charcoal)] bg-[var(--color-brand-silver-border)] font-medium" 
-                                                    : "border-border-default bg-surface-primary hover:border-brand-gris"
-                                            )}
-                                        >
-                                            <div className="flex items-center gap-2.5 flex-1 min-w-0">
-                                                <Checkbox checked={active} />
-                                                <span className="text-xs font-medium text-brand-gris truncate tracking-tight">
-                                                    {line.nombre}
-                                                </span>
-                                            </div>
-                                            <span className="text-fg-muted text-[10px] ml-2 shrink-0">
-                                                ({line.count})
-                                            </span>
-                                        </div>
-                                    );
-                                })}
-                            </div>
-                        </AccordionContent>
-                    </AccordionItem>
+                    <FilterSection
+                        value="modelos"
+                        title="Modelo"
+                        activos={sortedFilters.lines.filter((l) => isLineActive(l.slug)).length}
+                    >
+                        <OptionList
+                            items={sortedFilters.lines.map((line) => ({
+                                key: line.id,
+                                label: line.nombre,
+                                count: line.count,
+                                active: isLineActive(line.slug),
+                                onClick: () => setLine(line.slug),
+                            }))}
+                        />
+                    </FilterSection>
                 )}
 
+                {/* PRECIO */}
+                <FilterSection value="precio" title="Precio" activos={precioActivo ? 1 : 0}>
+                    <div className="space-y-3 px-1 pt-1">
+                        <Slider
+                            min={limitPrices.min}
+                            max={limitPrices.max}
+                            step={10}
+                            value={priceRangeValue}
+                            onValueChange={(val) => setPriceRangeValue(val as [number, number])}
+                            className="w-full"
+                        />
+                        <div className="flex items-center justify-between gap-2 text-[11px] font-medium tabular-nums text-brand-charcoal">
+                            <span className="rounded-md border border-border-default px-2 py-1">
+                                {formatoSoles(priceRangeValue[0])}
+                            </span>
+                            <span className="text-fg-muted">—</span>
+                            <span className="rounded-md border border-border-default px-2 py-1">
+                                {formatoSoles(priceRangeValue[1])}
+                            </span>
+                        </div>
+                    </div>
+                </FilterSection>
+
                 {/* ATRIBUTOS DINÁMICOS */}
-                {sortedFilters.atributos.map((attr, idx) => {
+                {sortedFilters.atributos.map((attr) => {
                     const isColorAttr = attr.name.toLowerCase().includes("color");
+                    const seleccionados = searchParams.getAll(attr.name);
                     return (
-                        <AccordionItem key={idx} value={`attr-${idx}`} className="border-0">
-                            <AccordionTrigger className="text-xs font-bold uppercase tracking-wider text-brand-gris hover:no-underline py-2 px-0">
-                                {attr.name}
-                            </AccordionTrigger>
-                            <AccordionContent className="pt-3 pb-0 px-0">
-                                <div className={cn(isColorAttr ? "grid grid-cols-2 gap-2" : "flex flex-col gap-1", "max-h-[300px] overflow-y-auto pr-1")}>
-                                    {attr.values.map((valObj) => {
-                                        const val = valObj.value;
-                                        const count = valObj.count;
-                                        const isChecked = searchParams.getAll(attr.name).includes(val);
-                                        return (
-                                            <div
-                                                key={val}
-                                                onClick={() => updateFilter(attr.name, val)}
-                                                className={cn(
-                                                    "flex items-center justify-between p-2 px-4 rounded-3xl border cursor-pointer transition-all duration-150",
-                                                    isChecked
-                                                        ? "bg-[var(--color-brand-silver-border)] border-[var(--color-brand-charcoal)]/30 font-medium"
-                                                        : "border-border-default hover:border-brand-gris bg-surface-primary"
-                                                )}
-                                            >
-                                                <div className="flex items-center gap-2.5 flex-1 min-w-0">
-                                                    {isColorAttr && (
-                                                        <div className="relative flex-shrink-0 border border-brand-charcoal/10 rounded-full overflow-hidden">
-                                                            <ColorCircle color={val} size={16} />
-                                                        </div>
-                                                    )}
-                                                    {!isColorAttr && (
-                                                        <Checkbox checked={isChecked} />
-                                                    )}
-                                                    <span className="text-[11px] capitalize truncate font-medium text-brand-gris">
-                                                        {val}
-                                                    </span>
-                                                </div>
-                                                <span className="text-fg-muted text-[10px] ml-2 shrink-0">
-                                                    ({count})
-                                                </span>
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-                            </AccordionContent>
-                        </AccordionItem>
+                        <FilterSection
+                            key={attr.name}
+                            value={`attr-${attr.name}`}
+                            title={attr.name}
+                            activos={seleccionados.length}
+                        >
+                            <OptionList
+                                items={attr.values.map((valObj) => ({
+                                    key: valObj.value,
+                                    label: valObj.value,
+                                    count: valObj.count,
+                                    active: seleccionados.includes(valObj.value),
+                                    onClick: () => updateFilter(attr.name, valObj.value),
+                                    color: isColorAttr ? valObj.value : undefined,
+                                }))}
+                            />
+                        </FilterSection>
                     );
                 })}
             </Accordion>
+        </div>
+    );
+}
+
+// ---------------------------------------------------------------------------
+
+function FilterSection({
+    value,
+    title,
+    activos,
+    children,
+}: {
+    value: string;
+    title: string;
+    activos: number;
+    children: React.ReactNode;
+}) {
+    return (
+        <AccordionItem value={value} className="border-b border-border-default">
+            <AccordionTrigger className="justify-between py-3 text-xs font-semibold uppercase tracking-wider text-brand-charcoal hover:no-underline">
+                <span className="flex items-center gap-2">
+                    {title}
+                    {activos > 0 && (
+                        <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-action/15 px-1 text-[10px] font-semibold text-brand-charcoal">
+                            {activos}
+                        </span>
+                    )}
+                </span>
+            </AccordionTrigger>
+            <AccordionContent className="pb-3">{children}</AccordionContent>
+        </AccordionItem>
+    );
+}
+
+interface Option {
+    key: string;
+    label: string;
+    count: number;
+    active: boolean;
+    onClick: () => void;
+    /** Si viene, se dibuja una muestra de color en lugar de la casilla. */
+    color?: string;
+}
+
+function OptionList({ items, radio = false }: { items: Option[]; radio?: boolean }) {
+    const [verTodo, setVerTodo] = useState(false);
+
+    // Las opciones activas nunca quedan escondidas detrás de "Ver más"
+    const ordenados = useMemo(
+        () => [...items.filter((i) => i.active), ...items.filter((i) => !i.active)],
+        [items]
+    );
+    const visibles = verTodo ? ordenados : ordenados.slice(0, VISIBLES);
+    const ocultos = ordenados.length - VISIBLES;
+
+    return (
+        <div>
+            <ul className={cn("flex flex-col", verTodo && ordenados.length > 12 && "max-h-72 overflow-y-auto pr-1")}>
+                {visibles.map((item) => (
+                    <li key={item.key}>
+                        <button
+                            type="button"
+                            onClick={item.onClick}
+                            aria-pressed={item.active}
+                            className={cn(
+                                "group flex w-full items-center gap-2.5 rounded-md px-1.5 py-1.5 text-left text-[13px] transition-colors",
+                                item.active
+                                    ? "font-semibold text-brand-charcoal"
+                                    : "text-brand-gris hover:bg-brand-gris/10 hover:text-brand-charcoal"
+                            )}
+                        >
+                            {item.color ? (
+                                <span
+                                    className={cn(
+                                        "flex shrink-0 rounded-full ring-offset-1 ring-offset-background",
+                                        item.active ? "ring-2 ring-brand-charcoal" : "ring-1 ring-border-default"
+                                    )}
+                                >
+                                    <ColorCircle color={item.color} size={14} />
+                                </span>
+                            ) : (
+                                <span
+                                    className={cn(
+                                        "flex h-4 w-4 shrink-0 items-center justify-center border transition-colors",
+                                        radio ? "rounded-full" : "rounded",
+                                        item.active
+                                            ? "border-brand-charcoal bg-brand-charcoal text-white"
+                                            : "border-border-default bg-background group-hover:border-brand-gris"
+                                    )}
+                                >
+                                    {item.active &&
+                                        (radio ? (
+                                            <span className="h-1.5 w-1.5 rounded-full bg-white" />
+                                        ) : (
+                                            <LuCheck className="h-3 w-3" strokeWidth={3} />
+                                        ))}
+                                </span>
+                            )}
+                            <span className="min-w-0 flex-1 truncate capitalize">{item.label}</span>
+                            <span className="shrink-0 text-[11px] font-normal tabular-nums text-fg-muted">
+                                {item.count}
+                            </span>
+                        </button>
+                    </li>
+                ))}
+            </ul>
+
+            {ocultos > 0 && (
+                <button
+                    type="button"
+                    onClick={() => setVerTodo((v) => !v)}
+                    className="mt-1 px-1.5 text-xs font-semibold text-brand-charcoal underline-offset-4 hover:underline"
+                >
+                    {verTodo ? "Ver menos" : `Ver ${ocultos} más`}
+                </button>
+            )}
         </div>
     );
 }

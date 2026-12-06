@@ -100,6 +100,9 @@ export function useCatalogNav() {
     return {
         currentSlugs: slugs,
         hasFilters: slugs.length > 0 || searchParams.toString().length > 0,
+        activeCount:
+            slugs.length +
+            [...searchParams.keys()].filter((k) => k !== "page" && k !== "sort").length,
         isCategoryActive,
         isBrandActive,
         isLineActive,

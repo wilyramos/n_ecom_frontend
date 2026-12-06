@@ -76,7 +76,7 @@ export default function CatalogLayout({
     "
 >
     <div className="container mx-auto px-4 py-1.5">
-        <CatalogMobileFilters filters={filters} />
+        <CatalogMobileFilters filters={filters} totalProducts={pagination.totalItems} />
     </div>
 </div>
 
@@ -85,7 +85,7 @@ export default function CatalogLayout({
                 <div className="flex gap-6 lg:gap-8">
 
                     {/* DESKTOP SIDEBAR */}
-                    <aside className="hidden lg:block lg:w-44 xl:w-64 flex-shrink-0">
+                    <aside className="hidden lg:block lg:w-52 xl:w-56 flex-shrink-0">
                         <div className="sticky top-36">
                             <CatalogSidebar filters={filters} />
                         </div>

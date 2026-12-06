@@ -195,6 +195,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
                 priority: 0.7,
             }));
 
+    // Listas de precios: /precios y /precios/[categoria] (solo categorías con productos)
+    const priceRoutes: MetadataRoute.Sitemap = catalogPaths
+        ? [
+            { url: `${BASE_URL}/precios`, lastModified: now, changeFrequency: "daily", priority: 0.8 },
+            ...catalogPaths
+                .filter((entry) => entry.type === "category")
+                .map((entry) => ({
+                    url: `${BASE_URL}${entry.path.replace("/catalogo/", "/precios/")}`,
+                    lastModified: getValidDate(entry.lastModified),
+                    changeFrequency: "daily" as const,
+                    priority: 0.8,
+                })),
+        ]
+        : [];
+
     // Páginas legales del CMS: /[slug]
     const cmsRoutes: MetadataRoute.Sitemap = cmsPages
         .filter((page): page is { slug: string; updatedAt?: string } => page !== null)
@@ -214,6 +229,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     for (const route of [
         ...staticRoutes,
         ...categoryRoutes,
+        ...priceRoutes,
         ...cmsRoutes,
         ...productRoutes,
     ]) {

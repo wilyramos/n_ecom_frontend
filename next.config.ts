@@ -10,9 +10,9 @@ const nextConfig: NextConfig = {
   },
   
   images: {
-    // Optimización vía Cloudinary (ver lib/cloudinary-loader.ts) en lugar de la de Vercel
-    loader: "custom",
-    loaderFile: "./lib/cloudinary-loader.ts",
+    // Sin optimización de Vercel en ninguna imagen (equivale a `unoptimized` en cada <Image>):
+    // el cupo del plan se agotó y respondía 402, así que las imágenes no cargaban.
+    unoptimized: true,
     remotePatterns: [
       { protocol: "https", hostname: "res.cloudinary.com" },
       { protocol: "https", hostname: "www.neoshopimportaciones.com" },

@@ -28,6 +28,7 @@ export class UsersApiService {
         if (queryParams.email) searchParams.append("email", queryParams.email);
         if (queryParams.telefono) searchParams.append("telefono", queryParams.telefono);
         if (queryParams.numeroDocumento) searchParams.append("numeroDocumento", queryParams.numeroDocumento);
+        if (queryParams.tipo) searchParams.append("tipo", queryParams.tipo);
 
         // Apunta directamente a la V2 modular mapeada en tu servidor Express
         const response = await fetch(`${API_URL}/users/v2?${searchParams.toString()}`, {
@@ -137,7 +138,11 @@ export class UsersApiService {
     /**
      * Cambiar el rol de un usuario del sistema (Acceso exclusivo a Administradores)
      */
-    static async updateUserRole(id: string, newRole: UserRole): Promise<{ message: string; user: User }> {
+    static async updateUserRole(
+        id: string,
+        newRole: UserRole,
+        rolPersonalizado: string | null = null
+    ): Promise<{ message: string; user: User }> {
         const { token } = await verifySession();
 
         const response = await fetch(`${API_URL}/users/v2/${id}/role`, {
@@ -146,7 +151,7 @@ export class UsersApiService {
                 'Authorization': `Bearer ${token}`,
                 'Content-Type': 'application/json'
             },
-            body: JSON.stringify({ rol: newRole })
+            body: JSON.stringify({ rol: newRole, rolPersonalizado })
         });
 
         const data = await response.json();
@@ -164,6 +169,24 @@ export class UsersApiService {
             message: data.message,
             user: validation.data
         };
+    }
+
+    /**
+     * Agregar al equipo una cuenta ya registrada (por correo)
+     */
+    static async addToTeam(email: string, rol: UserRole, rolPersonalizado: string | null): Promise<{ message: string }> {
+        const { token } = await verifySession();
+        const response = await fetch(`${API_URL}/users/v2/equipo`, {
+            method: 'POST',
+            headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, rol, rolPersonalizado }),
+        });
+        const data = await response.json();
+        if (!response.ok) {
+            const detalle = Array.isArray(data.errors) && data.errors[0]?.msg;
+            throw new Error(detalle || data.message || 'No se pudo agregar al equipo');
+        }
+        return { message: data.message };
     }
 
     /**

@@ -25,6 +25,14 @@ export const UserSchema = z.object({
     googleId: z.string().optional(),
     isActive: z.boolean(),
     deletedAt: z.string().nullable().optional(),
+    /** Rol personalizado (poblado en el listado del equipo; id en otras respuestas) */
+    rolPersonalizado: z
+        .union([
+            z.object({ _id: z.string(), nombre: z.string(), rolBase: z.string().optional() }),
+            z.string(),
+        ])
+        .nullable()
+        .optional(),
     createdAt: z.string(),
     updatedAt: z.string(),
 });
@@ -140,6 +148,8 @@ export const UsersQuerySchema = z.object({
     email: z.string().optional(),
     telefono: z.string().optional(),
     numeroDocumento: z.string().optional(),
+    /** 'equipo' = todos menos clientes; 'clientes' = solo clientes */
+    tipo: z.enum(['equipo', 'clientes']).optional(),
 });
 
 export type UsersQuery = z.infer<typeof UsersQuerySchema>;

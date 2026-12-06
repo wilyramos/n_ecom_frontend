@@ -37,8 +37,11 @@ import {
   MessageCircle,
   CreditCard,
   LineChart,
+  KeyRound,
   LucideIcon,
 } from "lucide-react";
+import { usePermisos } from "@/src/modules/roles/components/PermisosProvider";
+import type { Permiso } from "@/src/modules/roles/types/roles.types";
 
 type NavItem = {
   href: string;
@@ -47,6 +50,8 @@ type NavItem = {
   isExternal?: boolean;
   /** Opción futura: se muestra desactivada y sin enlace */
   soon?: boolean;
+  /** Si se indica, solo se muestra a quien tenga ese permiso */
+  permiso?: Permiso;
 };
 
 type Accent = "blue" | "emerald" | "violet" | "amber" | "rose" | "slate";
@@ -111,10 +116,10 @@ const sections: NavSection[] = [
     items: [
       { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
       { href: "/admin/pedidos", label: "Pedidos", icon: ShoppingCart },
-      { href: "/admin/clientes", label: "Clientes", icon: UserRound },
+      { href: "/admin/clientes", label: "Clientes", icon: UserRound, permiso: "clientes.ver" },
       { href: "/admin/tickets-v2", label: "Comprobantes", icon: FileText },
       { href: "/admin/cupones", label: "Cupones", icon: Ticket },
-      { href: "/admin/configuracion/pagos", label: "Métodos de pago", icon: CreditCard },
+      { href: "/admin/configuracion/pagos", label: "Métodos de pago", icon: CreditCard, permiso: "configuracion.pagos" },
     ],
   },
   {
@@ -122,7 +127,7 @@ const sections: NavSection[] = [
     accent: "emerald",
     items: [
       { href: "/admin/products", label: "Productos", icon: Package },
-      { href: "/admin/inventario", label: "Inventario", icon: Warehouse },
+      { href: "/admin/inventario", label: "Inventario", icon: Warehouse, permiso: "inventario.ver" },
       { href: "/admin/products/category", label: "Categorías", icon: Tags },
       { href: "/admin/brands", label: "Marcas", icon: Building2 },
       { href: "/admin/lines", label: "Líneas", icon: GitFork },
@@ -145,7 +150,8 @@ const sections: NavSection[] = [
       { href: "/admin/reports", label: "Reportes", icon: BarChart3 },
       { href: "/admin/analytics", label: "Analíticas", icon: LineChart },
       { href: "/admin/claims", label: "Reclamaciones", icon: ShieldAlert },
-      { href: "/admin/users", label: "Usuarios", icon: Users },
+      { href: "/admin/users", label: "Equipo", icon: Users },
+      { href: "/admin/roles", label: "Roles y permisos", icon: KeyRound, permiso: "roles.gestionar" },
       { href: "/admin/attendance", label: "Asistencias", icon: Fingerprint },
     ],
   },
@@ -191,6 +197,7 @@ interface SidebarPanelProps {
 
 function SidebarPanel({ user, variant, expanded = false, onClose }: SidebarPanelProps) {
   const pathname = usePathname();
+  const permisos = usePermisos();
   const isDesktop = variant === "desktop";
   const collapsedDesktop = isDesktop && !expanded;
 
@@ -244,7 +251,7 @@ function SidebarPanel({ user, variant, expanded = false, onClose }: SidebarPanel
               {section.title}
             </p>
 
-            {section.items.map((item) => {
+            {section.items.filter((item) => !item.permiso || permisos.includes(item.permiso)).map((item) => {
               const Icon = item.icon;
               const active = !item.isExternal && isActive(item.href);
 

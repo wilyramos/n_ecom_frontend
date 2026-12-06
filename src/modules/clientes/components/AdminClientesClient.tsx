@@ -23,6 +23,7 @@ import {
 import { AdminTablePagination } from '@/src/components/admin/layout/admin-table-pagination';
 import { formatDate } from '@/lib/utils';
 import type { IFiltrosClientes, IRespuestaClientes } from '../types/cliente.types';
+import NuevoClienteModal from '@/components/admin/users/NuevoClienteModal';
 
 const SELECT_CLASS = 'h-7 py-0 px-2 text-[11px] font-medium text-zinc-700 bg-white border-zinc-200';
 const soles = (n: number) =>
@@ -72,7 +73,7 @@ export default function AdminClientesClient({ respuesta, filtros, puedeExportar 
           </div>
         }
       >
-        {null}
+        <NuevoClienteModal />
       </AdminActionBar>
 
       <AdminStatsRow

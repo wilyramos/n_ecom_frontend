@@ -3,6 +3,8 @@
 import { verifySession } from '@/src/auth/dal';
 import { getMovimientos } from '@/src/modules/inventario/services/inventario.service';
 import AdminMovimientosClient from '@/src/modules/inventario/components/AdminMovimientosClient';
+import { getMisPermisos } from '@/src/modules/roles/services/roles.service';
+import SinPermiso from '@/src/modules/roles/components/SinPermiso';
 import {
   TIPOS_MOVIMIENTO,
   type IFiltrosMovimientos,
@@ -20,6 +22,7 @@ interface PageProps {
 
 export default async function MovimientosInventarioPage({ searchParams }: PageProps) {
   const session = await verifySession();
+  if (!(await getMisPermisos()).includes('inventario.ver')) return <SinPermiso seccion="inventario" />;
   const q = await searchParams;
 
   const filtros: IFiltrosMovimientos = {

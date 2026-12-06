@@ -15,7 +15,7 @@ import { AdminFilterDrawer } from '@/src/components/admin/layout/admin-filter-dr
 import { AdminFormGroup, AdminInput } from '@/src/components/admin/layout/admin-form-group';
 import { AdminTablePagination } from '@/src/components/admin/layout/admin-table-pagination';
 
-import NuevoClienteModal from './NuevoClienteModal';
+import AgregarAlEquipoDialog from './AgregarAlEquipoDialog';
 import UserTable from './UserTable';
 
 export interface AdminUsersFilters {
@@ -31,6 +31,9 @@ interface AdminUsersClientProps {
   users: User[];
   pagination: Pagination;
   currentFilters: AdminUsersFilters;
+  rolesPersonalizados: { _id: string; nombre: string; rolBase: string }[];
+  puedeGestionar: boolean;
+  miId: string;
 }
 
 const EMPTY_ADVANCED = { email: '', telefono: '', numeroDocumento: '' };
@@ -39,6 +42,9 @@ export default function AdminUsersClient({
   users,
   pagination,
   currentFilters,
+  rolesPersonalizados,
+  puedeGestionar,
+  miId,
 }: AdminUsersClientProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -102,8 +108,17 @@ export default function AdminUsersClient({
 
   return (
     <AdminPageContainer maxWidth="default" padding="default" spacing="compact">
-      <AdminActionBar>
-        <NuevoClienteModal />
+      <AdminActionBar
+        leftContent={
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-semibold text-zinc-900">Equipo</span>
+            <span className="text-[11px] text-zinc-400 font-medium">
+              Personas con acceso al panel, POS o marcaje. Los compradores están en Clientes.
+            </span>
+          </div>
+        }
+      >
+        {puedeGestionar ? <AgregarAlEquipoDialog rolesPersonalizados={rolesPersonalizados} /> : null}
       </AdminActionBar>
 
       <AdminFilterBar
@@ -155,7 +170,12 @@ export default function AdminUsersClient({
       </AdminFilterDrawer>
 
       <AdminCardWrapper padding="none" className="border-zinc-200/80 shadow-2xs">
-        <UserTable users={users} />
+        <UserTable
+          users={users}
+          rolesPersonalizados={rolesPersonalizados}
+          puedeGestionar={puedeGestionar}
+          miId={miId}
+        />
 
         <AdminTablePagination
           currentPage={pagination.page}

@@ -3,6 +3,8 @@
 import { verifySession } from '@/src/auth/dal';
 import { getAdminClientes } from '@/src/modules/clientes/services/clientes.service';
 import AdminClientesClient from '@/src/modules/clientes/components/AdminClientesClient';
+import { getMisPermisos } from '@/src/modules/roles/services/roles.service';
+import SinPermiso from '@/src/modules/roles/components/SinPermiso';
 import type {
   IFiltrosClientes,
   OrdenClientes,
@@ -25,6 +27,8 @@ interface PageProps {
 
 export default async function AdminClientesPage({ searchParams }: PageProps) {
   const session = await verifySession();
+  const permisos = await getMisPermisos();
+  if (!permisos.includes('clientes.ver')) return <SinPermiso seccion="clientes" />;
   const q = await searchParams;
 
   const filtros: IFiltrosClientes = {
@@ -46,7 +50,7 @@ export default async function AdminClientesPage({ searchParams }: PageProps) {
     <AdminClientesClient
       respuesta={respuesta}
       filtros={filtros}
-      puedeExportar={session.user.rol === 'administrador'}
+      puedeExportar={permisos.includes('clientes.exportar')}
     />
   );
 }

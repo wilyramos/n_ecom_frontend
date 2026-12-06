@@ -195,3 +195,36 @@ export async function adminUpdateUserAction(
         };
     }
 }
+/**
+ * Equipo: asigna un rol del sistema o un rol personalizado a un miembro.
+ * "cliente" lo quita del equipo. El backend aplica las reglas de permisos.
+ */
+export async function asignarAccesoAction(
+    userId: string,
+    acceso: { rol: UserRole; rolPersonalizado: string | null }
+): Promise<ActionState> {
+    try {
+        const result = await UsersApiService.updateUserRole(userId, acceso.rol, acceso.rolPersonalizado);
+        revalidatePath("/admin/users");
+        return { success: true, data: result };
+    } catch (error) {
+        return { success: false, error: error instanceof Error ? error.message : "No se pudo actualizar el acceso" };
+    }
+}
+
+/** Equipo: agrega una cuenta ya registrada (por correo) con un rol */
+export async function agregarAlEquipoAction(
+    email: string,
+    acceso: { rol: UserRole; rolPersonalizado: string | null }
+): Promise<ActionState> {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+        return { success: false, error: "Ingresa un correo válido" };
+    }
+    try {
+        await UsersApiService.addToTeam(email.trim().toLowerCase(), acceso.rol, acceso.rolPersonalizado);
+        revalidatePath("/admin/users");
+        return { success: true };
+    } catch (error) {
+        return { success: false, error: error instanceof Error ? error.message : "No se pudo agregar al equipo" };
+    }
+}

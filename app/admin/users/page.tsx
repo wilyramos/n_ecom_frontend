@@ -2,6 +2,10 @@
 
 import { UsersApiService } from "@/src/services/user-service";
 import AdminUsersClient, { AdminUsersFilters } from "@/components/admin/users/AdminUsersClient";
+import { verifySession } from "@/src/auth/dal";
+import { getMisPermisos, getRolesPersonalizados } from "@/src/modules/roles/services/roles.service";
+
+export const metadata = { title: "Equipo - Panel de Administración" };
 
 interface SearchParams {
     page?: string;
@@ -28,7 +32,12 @@ export default async function UsersPage({ searchParams }: PageProps) {
         numeroDocumento: params.numeroDocumento?.trim() || "",
     };
 
+    const [{ user }, permisos] = await Promise.all([verifySession(), getMisPermisos()]);
+    const puedeGestionar = permisos.includes("usuarios.gestionar");
+    const rolesPersonalizados = puedeGestionar ? await getRolesPersonalizados() : [];
+
     const { data: users, pagination } = await UsersApiService.getAll({
+        tipo: "equipo",
         page: currentFilters.page,
         limit: currentFilters.limit,
         nombre: currentFilters.nombre || undefined,
@@ -42,6 +51,9 @@ export default async function UsersPage({ searchParams }: PageProps) {
             users={users}
             pagination={pagination}
             currentFilters={currentFilters}
+            rolesPersonalizados={rolesPersonalizados.map((r) => ({ _id: r._id, nombre: r.nombre, rolBase: r.rolBase }))}
+            puedeGestionar={puedeGestionar}
+            miId={user._id ?? ""}
         />
     );
 }

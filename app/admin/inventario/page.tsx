@@ -4,6 +4,8 @@ import { verifySession } from '@/src/auth/dal';
 import { getStock } from '@/src/modules/inventario/services/inventario.service';
 import { getCategories } from '@/src/services/categorys';
 import AdminInventarioClient from '@/src/modules/inventario/components/AdminInventarioClient';
+import { getMisPermisos } from '@/src/modules/roles/services/roles.service';
+import SinPermiso from '@/src/modules/roles/components/SinPermiso';
 import type { EstadoStock, IFiltrosStock, OrdenStock } from '@/src/modules/inventario/types/inventario.types';
 
 export const metadata = { title: 'Inventario - Panel de Administración' };
@@ -17,6 +19,8 @@ interface PageProps {
 
 export default async function AdminInventarioPage({ searchParams }: PageProps) {
   const session = await verifySession();
+  const permisos = await getMisPermisos();
+  if (!permisos.includes('inventario.ver')) return <SinPermiso seccion="inventario" />;
   const q = await searchParams;
 
   const umbral = Number(q.umbral);
@@ -48,7 +52,7 @@ export default async function AdminInventarioPage({ searchParams }: PageProps) {
       }
       filtros={filtros}
       categorias={(categorias ?? []).map((c: { _id: string; nombre: string }) => ({ _id: c._id, nombre: c.nombre }))}
-      esAdmin={session.user.rol === 'administrador'}
+      esAdmin={permisos.includes('inventario.ajustar')}
     />
   );
 }

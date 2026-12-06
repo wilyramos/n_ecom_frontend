@@ -8,10 +8,13 @@ import { obtenerConfiguracionPagos } from '@/src/modules/configuracion/services/
 import MetodosPagoConfig from '@/src/modules/configuracion/components/MetodosPagoConfig';
 import MercadoPagoConfigForm from '@/src/modules/configuracion/components/MercadoPagoConfigForm';
 import LogosPagoConfig from '@/src/modules/configuracion/components/LogosPagoConfig';
+import { getMisPermisos } from '@/src/modules/roles/services/roles.service';
+import SinPermiso from '@/src/modules/roles/components/SinPermiso';
 
 export const metadata = { title: 'Métodos de pago - Panel de Administración' };
 
 export default async function ConfiguracionPagosPage() {
+  if (!(await getMisPermisos()).includes('configuracion.pagos')) return <SinPermiso seccion="la configuración de pagos" />;
   const configuracion = await obtenerConfiguracionPagos();
 
   return (

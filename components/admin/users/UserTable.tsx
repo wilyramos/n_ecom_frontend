@@ -4,7 +4,7 @@
 
 import { useTransition, useState } from "react";
 import { User, UserRole } from "@/src/schemas/user.schema";
-import { softDeleteUserAction, updateUserRoleAction, adminUpdateUserAction } from "@/actions/users-actions";
+import { softDeleteUserAction, adminUpdateUserAction, asignarAccesoAction } from "@/actions/users-actions";
 import { TipoDocumentoSchema } from "@/src/schemas/user.schema";
 import { toast } from "sonner";
 
@@ -41,10 +41,16 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Trash2, MoreHorizontal, Shield, User as UserIcon, Briefcase, Pencil, type LucideIcon } from "lucide-react";
+import { Trash2, MoreHorizontal, Shield, User as UserIcon, Briefcase, Pencil, UserMinus, type LucideIcon } from "lucide-react";
 
 interface UserTableProps {
   users: User[];
+  /** Roles personalizados disponibles para asignar */
+  rolesPersonalizados?: { _id: string; nombre: string; rolBase: string }[];
+  /** true si el usuario actual tiene el permiso "usuarios.gestionar" */
+  puedeGestionar?: boolean;
+  /** Id del usuario actual: no puede gestionarse a sí mismo desde aquí */
+  miId?: string;
 }
 
 const ROLE_STYLES: Partial<Record<UserRole, { Icon: LucideIcon; className: string }>> = {
@@ -55,7 +61,20 @@ const ROLE_STYLES: Partial<Record<UserRole, { Icon: LucideIcon; className: strin
 
 const DEFAULT_ROLE_STYLE = { Icon: UserIcon, className: "bg-white text-zinc-600 border-zinc-200" };
 
-export default function UserTable({ users }: UserTableProps) {
+const ROLES_EQUIPO: { value: UserRole; label: string }[] = [
+  { value: "administrador", label: "Administrador" },
+  { value: "vendedor", label: "Vendedor" },
+  { value: "colaborador", label: "Colaborador" },
+];
+
+/** Valor del selector: rol del sistema ("base:vendedor") o rol personalizado ("custom:<id>") */
+const valorAcceso = (user: User) => {
+  const rp = user.rolPersonalizado;
+  const id = rp && typeof rp === "object" ? rp._id : rp;
+  return id ? `custom:${id}` : `base:${user.rol}`;
+};
+
+export default function UserTable({ users, rolesPersonalizados = [], puedeGestionar = false, miId }: UserTableProps) {
   const [isPending, startTransition] = useTransition();
 
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -64,19 +83,34 @@ export default function UserTable({ users }: UserTableProps) {
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [editingUser, setEditingUser] = useState<User | null>(null);
 
-  const handleRoleChange = (userId: string, newRole: string, currentRole: UserRole) => {
-    if (newRole === currentRole) return;
+  const handleRoleChange = (user: User, valor: string) => {
+    if (valor === valorAcceso(user)) return;
+    const [tipo, dato] = valor.split(":");
+    const personalizado = tipo === "custom" ? rolesPersonalizados.find((r) => r._id === dato) : undefined;
+    const acceso = personalizado
+      ? { rol: personalizado.rolBase as UserRole, rolPersonalizado: personalizado._id }
+      : { rol: dato as UserRole, rolPersonalizado: null };
 
-    const toastId = toast.loading("Actualizando rol del usuario...");
+    const toastId = toast.loading("Actualizando acceso...");
     startTransition(async () => {
-      const formData = new FormData();
-      formData.append("rol", newRole);
-
-      const response = await updateUserRoleAction(userId, { success: false }, formData);
+      const response = await asignarAccesoAction(user._id, acceso);
       if (response.success) {
-        toast.success("Rol actualizado correctamente", { id: toastId });
+        toast.success("Acceso actualizado", { id: toastId });
       } else {
         toast.error(response.error || "No se pudo actualizar el rol", { id: toastId });
+      }
+    });
+  };
+
+  const quitarDelEquipo = (user: User) => {
+    if (!confirm(`¿Quitar a ${user.nombre} del equipo? Su cuenta seguirá activa como cliente.`)) return;
+    const toastId = toast.loading("Quitando del equipo...");
+    startTransition(async () => {
+      const response = await asignarAccesoAction(user._id, { rol: "cliente", rolPersonalizado: null });
+      if (response.success) {
+        toast.success("Se quitó del equipo", { id: toastId });
+      } else {
+        toast.error(response.error || "No se pudo quitar del equipo", { id: toastId });
       }
     });
   };
@@ -128,15 +162,19 @@ export default function UserTable({ users }: UserTableProps) {
     });
   };
 
-  const getRoleBadge = (role: UserRole) => {
-    const { Icon, className } = ROLE_STYLES[role] ?? DEFAULT_ROLE_STYLE;
+  const getRoleBadge = (user: User) => {
+    const { Icon, className } = ROLE_STYLES[user.rol] ?? DEFAULT_ROLE_STYLE;
+    const rp = user.rolPersonalizado && typeof user.rolPersonalizado === "object" ? user.rolPersonalizado : null;
     return (
-      <span
-        className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10.5px] font-semibold capitalize ${className}`}
-      >
-        <Icon className="h-3 w-3 shrink-0" />
-        {role}
-      </span>
+      <div className="flex flex-col items-start gap-0.5">
+        <span
+          className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10.5px] font-semibold ${rp ? "" : "capitalize"} ${className}`}
+        >
+          <Icon className="h-3 w-3 shrink-0" />
+          {rp ? rp.nombre : user.rol}
+        </span>
+        {rp && <span className="text-[10px] text-zinc-400">Rol personalizado · base {user.rol}</span>}
+      </div>
     );
   };
 
@@ -194,9 +232,12 @@ export default function UserTable({ users }: UserTableProps) {
                 {user.telefono || <span className="text-zinc-400 text-[11px]">—</span>}
               </AdminTableCell>
 
-              <AdminTableCell>{getRoleBadge(user.rol)}</AdminTableCell>
+              <AdminTableCell>{getRoleBadge(user)}</AdminTableCell>
 
               <AdminTableCell align="right">
+                {!puedeGestionar || user._id === miId ? (
+                  <span className="text-zinc-300 text-[11px]" title={user._id === miId ? "Es tu cuenta" : "Sin permiso para gestionar el equipo"}>—</span>
+                ) : (
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <Button
@@ -210,7 +251,7 @@ export default function UserTable({ users }: UserTableProps) {
                       <span className="sr-only">Acciones</span>
                     </Button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-[180px]">
+                  <DropdownMenuContent align="end" className="w-[220px]">
 
                     <button
                       onClick={() => triggerEditDialog(user)}
@@ -223,28 +264,39 @@ export default function UserTable({ users }: UserTableProps) {
                     <DropdownMenuSeparator />
 
                     <div className="text-[10px] font-bold text-muted-foreground px-2 py-1.5 uppercase tracking-wider select-none">
-                      Cambiar Rol
+                      Rol del sistema
                     </div>
 
                     <DropdownMenuRadioGroup
-                      value={user.rol}
-                      onValueChange={(value) => handleRoleChange(user._id, value, user.rol)}
+                      value={valorAcceso(user)}
+                      onValueChange={(value) => handleRoleChange(user, value)}
                     >
-                      <DropdownMenuRadioItem value="cliente" className="text-sm cursor-pointer rounded-[var(--radius-sm)]">
-                        Cliente
-                      </DropdownMenuRadioItem>
-                      <DropdownMenuRadioItem value="vendedor" className="text-sm cursor-pointer rounded-[var(--radius-sm)]">
-                        Vendedor
-                      </DropdownMenuRadioItem>
-                      <DropdownMenuRadioItem value="administrador" className="text-sm cursor-pointer rounded-[var(--radius-sm)]">
-                        Administrador
-                      </DropdownMenuRadioItem>
-                      <DropdownMenuRadioItem value="colaborador" className="text-sm cursor-pointer rounded-[var(--radius-sm)]">
-                        Colaborador
-                      </DropdownMenuRadioItem>
+                      {ROLES_EQUIPO.map((r) => (
+                        <DropdownMenuRadioItem key={r.value} value={`base:${r.value}`} className="text-sm cursor-pointer rounded-[var(--radius-sm)]">
+                          {r.label}
+                        </DropdownMenuRadioItem>
+                      ))}
+                      {rolesPersonalizados.length > 0 && (
+                        <div className="text-[10px] font-bold text-muted-foreground px-2 pt-2 pb-1 uppercase tracking-wider select-none">
+                          Roles personalizados
+                        </div>
+                      )}
+                      {rolesPersonalizados.map((r) => (
+                        <DropdownMenuRadioItem key={r._id} value={`custom:${r._id}`} className="text-sm cursor-pointer rounded-[var(--radius-sm)]">
+                          {r.nombre}
+                        </DropdownMenuRadioItem>
+                      ))}
                     </DropdownMenuRadioGroup>
 
                     <DropdownMenuSeparator />
+
+                    <button
+                      onClick={() => quitarDelEquipo(user)}
+                      className="w-full text-left px-2 py-1.5 text-sm rounded-[var(--radius-sm)] hover:bg-background-secondary text-foreground flex items-center gap-2 transition-colors cursor-pointer"
+                    >
+                      <UserMinus className="w-3.5 h-3.5" />
+                      Quitar del equipo
+                    </button>
 
                     <button
                       onClick={() => triggerDeleteDialog(user._id)}
@@ -255,6 +307,7 @@ export default function UserTable({ users }: UserTableProps) {
                     </button>
                   </DropdownMenuContent>
                 </DropdownMenu>
+                )}
               </AdminTableCell>
 
             </tr>

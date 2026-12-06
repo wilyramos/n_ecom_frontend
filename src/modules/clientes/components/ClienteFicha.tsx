@@ -32,6 +32,7 @@ import {
 } from '@/src/components/admin/layout/admin-table';
 import { formatDate } from '@/lib/utils';
 import type { IClienteDetalle } from '../types/cliente.types';
+import ClienteAcciones from './ClienteAcciones';
 
 const soles = (n: number) =>
   `S/ ${n.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -56,7 +57,7 @@ function Dato({ icon: Icon, label, children }: { icon: React.ElementType; label:
   );
 }
 
-export default function ClienteFicha({ cliente }: { cliente: IClienteDetalle }) {
+export default function ClienteFicha({ cliente, puedeEditar = false }: { cliente: IClienteDetalle; puedeEditar?: boolean }) {
   const { perfil, estadisticas: e } = cliente;
   const nombre = [perfil.nombre, perfil.apellidos].filter(Boolean).join(' ') || 'Sin nombre';
 
@@ -132,14 +133,7 @@ export default function ClienteFicha({ cliente }: { cliente: IClienteDetalle }) 
                 Esta cuenta tiene rol de <strong>{perfil.rol}</strong>.
               </p>
             )}
-            {perfil.registrado && (
-              <Link
-                href={`/admin/users?${new URLSearchParams({ email: perfil.email })}`}
-                className="inline-flex items-center gap-1 text-[11px] font-medium text-zinc-600 hover:text-zinc-900"
-              >
-                Editar cuenta en Usuarios <ExternalLink className="h-3 w-3" />
-              </Link>
-            )}
+            {puedeEditar && perfil.registrado && perfil.rol === 'cliente' && <ClienteAcciones perfil={perfil} />}
           </div>
         </AdminCardWrapper>
 

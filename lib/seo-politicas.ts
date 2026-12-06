@@ -24,8 +24,8 @@ export const ENVIO_JSONLD = {
         "@type": "ShippingDeliveryTime",
         // Despacho el mismo día o al siguiente
         handlingTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: 1, unitCode: "DAY" },
-        // Lima: llega el mismo día o al siguiente; provincias: hasta 5 días
-        transitTime: { "@type": "QuantitativeValue", minValue: 0, maxValue: 5, unitCode: "DAY" },
+        // Según /hc/preguntas-frecuentes: Lima en 24 h, provincias entre 48 y 72 h
+        transitTime: { "@type": "QuantitativeValue", minValue: 1, maxValue: 3, unitCode: "DAY" },
     },
 } as const;
 

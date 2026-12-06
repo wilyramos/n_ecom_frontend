@@ -23,6 +23,7 @@ import {
 import { AdminTablePagination } from '@/src/components/admin/layout/admin-table-pagination';
 import { cn } from '@/lib/utils';
 import InventarioTabs from './InventarioTabs';
+import { descargarCsv } from '@/src/modules/transferencia/exportar';
 import {
   TIPOS_MOVIMIENTO,
   type IFiltrosMovimientos,
@@ -144,6 +145,16 @@ export default function AdminMovimientosClient({ respuesta, filtros, productoFil
           filtrosActivos > 0 ? () => startTransition(() => router.push('/admin/inventario/movimientos')) : undefined
         }
         onRefresh={() => startTransition(() => router.refresh())}
+        onExport={() =>
+          descargarCsv('kardex', {
+            search: filtros.search,
+            tipo: filtros.tipo,
+            productoId: filtros.productoId,
+            varianteId: filtros.varianteId,
+            dateFrom: filtros.dateFrom,
+            dateTo: filtros.dateTo,
+          })
+        }
         filters={
           <AdminSelect
             value={filtros.tipo}

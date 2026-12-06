@@ -10,6 +10,9 @@ import ProductMenuAction from "./ProductMenuActionts";
 import { useColumnFilter } from "@/hooks/useColumnFilter";
 import type { AdminProductsAPIResponse, CategoryListResponse } from "@/src/schemas";
 import type { Pagination } from "@/src/schemas/pagination.schema";
+import { usePermisos } from "@/src/modules/roles/components/PermisosProvider";
+import ImportarCsvDialog from "@/src/modules/transferencia/components/ImportarCsvDialog";
+import { descargarCsv } from "@/src/modules/transferencia/exportar";
 
 import {
   AdminTable,
@@ -36,6 +39,10 @@ export default function ProductsTable({
   pagination,
 }: ProductsTableProps) {
   const router = useRouter();
+  const permisos = usePermisos();
+  const puedeExportar = permisos.includes("productos.exportar");
+  const puedeImportar = permisos.includes("productos.importar");
+  const [importarAbierto, setImportarAbierto] = useState(false);
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
@@ -155,6 +162,8 @@ export default function ProductsTable({
           onSearchChange={handleSearch}
           activeCount={activeFiltersList.length}
           onReset={clearAllFilters}
+          onExport={puedeExportar ? () => descargarCsv("productos") : undefined}
+          onImport={puedeImportar ? () => setImportarAbierto(true) : undefined}
           className="border-0 p-0 shadow-none bg-transparent"
           filters={
             <div className="flex items-center gap-1.5 flex-wrap">
@@ -323,6 +332,29 @@ export default function ProductsTable({
           onPageChange={handlePageChange}
           onPageSizeChange={handlePageSizeChange}
         />
+
+      {puedeImportar && (
+        <ImportarCsvDialog
+          open={importarAbierto}
+          onOpenChange={setImportarAbierto}
+          recurso="productos"
+          titulo="Importar productos (actualizar precios y estado)"
+          onDescargarPlantilla={puedeExportar ? () => descargarCsv("productos") : undefined}
+          ayuda={
+            <>
+              <p>
+                Actualiza productos existentes. Se identifican por <strong>variante_id</strong>, <strong>producto_id</strong> o{" "}
+                <strong>SKU</strong>. Columnas que se leen: <strong>Precio</strong>, <strong>Precio comparativo</strong>,{" "}
+                <strong>Costo</strong> y <strong>Activo</strong> (Sí/No).
+              </p>
+              <p>
+                Celda vacía = no cambiar. Precio comparativo 0 = quitarlo. No crea productos ni cambia el stock (el stock se
+                importa desde Inventario).
+              </p>
+            </>
+          }
+        />
+      )}
     </div>
   );
 }

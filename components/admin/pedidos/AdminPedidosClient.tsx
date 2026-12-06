@@ -39,6 +39,8 @@ import { AdminStatsRow } from '@/src/components/admin/layout/admin-stats-row';
 import { AdminStatusBadge } from '@/src/components/admin/layout/admin-status-badge';
 import { Button } from '@/components/ui/button';
 import { formatDate } from '@/lib/utils';
+import { usePermisos } from '@/src/modules/roles/components/PermisosProvider';
+import { descargarCsv } from '@/src/modules/transferencia/exportar';
 
 export interface AdminPedidosClientProps {
   initialData: IPedido[];
@@ -59,6 +61,7 @@ export default function AdminPedidosClient({
   currentFilters,
 }: AdminPedidosClientProps) {
   const router = useRouter();
+  const puedeExportar = usePermisos().includes('pedidos.exportar');
   const searchParams = useSearchParams();
   const [, startTransition] = useTransition();
 
@@ -184,6 +187,21 @@ export default function AdminPedidosClient({
         onToggleAdvanced={() => setIsDrawerOpen(true)}
         onReset={activeFilterCount > 0 ? handleResetFilters : undefined}
         onRefresh={() => updateUrlFilters({})}
+        onExport={
+          puedeExportar
+            ? () =>
+                descargarCsv('pedidos', {
+                  status: currentFilters.status,
+                  paymentStatus: currentFilters.paymentStatus,
+                  paymentProvider: currentFilters.paymentProvider,
+                  deliveryMethod: currentFilters.deliveryMethod,
+                  cupon: currentFilters.cupon,
+                  dateFrom: currentFilters.dateFrom,
+                  dateTo: currentFilters.dateTo,
+                  search: currentFilters.search,
+                })
+            : undefined
+        }
         filters={
           <div className="flex items-center gap-1.5 flex-wrap">
             <AdminSelect

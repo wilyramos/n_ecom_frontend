@@ -7,6 +7,9 @@ export type Permiso =
   | 'usuarios.gestionar'
   | 'clientes.ver'
   | 'clientes.exportar'
+  | 'productos.exportar'
+  | 'productos.importar'
+  | 'pedidos.exportar'
   | 'inventario.ver'
   | 'inventario.ajustar';
 

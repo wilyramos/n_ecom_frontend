@@ -39,6 +39,8 @@ import { cn } from '@/lib/utils';
 import { recalcularTotalesAction } from '../actions/inventario.actions';
 import AjusteStockDialog from './AjusteStockDialog';
 import InventarioTabs from './InventarioTabs';
+import ImportarCsvDialog from '@/src/modules/transferencia/components/ImportarCsvDialog';
+import { descargarCsv } from '@/src/modules/transferencia/exportar';
 import type { EstadoStock, IFilaStock, IFiltrosStock, IRespuestaStock } from '../types/inventario.types';
 
 const SELECT_CLASS = 'h-7 py-0 px-2 text-[11px] font-medium text-zinc-700 bg-white border-zinc-200';
@@ -65,6 +67,7 @@ export default function AdminInventarioClient({ respuesta, filtros, categorias, 
   const [recalculando, startRecalculo] = useTransition();
   const [filaAjuste, setFilaAjuste] = useState<IFilaStock | null>(null);
   const [drawerAbierto, setDrawerAbierto] = useState(false);
+  const [importarAbierto, setImportarAbierto] = useState(false);
   const [umbralTemp, setUmbralTemp] = useState(String(filtros.umbral));
   const [inactivosTemp, setInactivosTemp] = useState(filtros.inactivos);
   const { data, pagination, resumen } = respuesta;
@@ -85,6 +88,17 @@ export default function AdminInventarioClient({ respuesta, filtros, categorias, 
     filtros.umbral !== 5 ? 'umbral' : '',
     filtros.inactivos ? 'inactivos' : '',
   ].filter(Boolean).length;
+
+  // Mismos filtros de la pantalla para la exportación
+  const exportar = () =>
+    descargarCsv('inventario', {
+      search: filtros.search,
+      categoria: filtros.categoria,
+      estado: filtros.estado,
+      umbral: filtros.umbral,
+      orden: filtros.orden,
+      inactivos: filtros.inactivos ? 'true' : undefined,
+    });
 
   const recalcular = () => {
     if (!confirm('¿Recalcular el stock total de los productos con variantes como la suma de sus variantes?')) return;
@@ -175,6 +189,8 @@ export default function AdminInventarioClient({ respuesta, filtros, categorias, 
         }}
         onReset={filtrosActivos > 0 ? () => startTransition(() => router.push('/admin/inventario')) : undefined}
         onRefresh={() => startTransition(() => router.refresh())}
+        onExport={exportar}
+        onImport={esAdmin ? () => setImportarAbierto(true) : undefined}
         filters={
           <div className="flex items-center gap-1.5 flex-wrap">
             <AdminSelect
@@ -368,6 +384,26 @@ export default function AdminInventarioClient({ respuesta, filtros, categorias, 
       </AdminCardWrapper>
 
       <AjusteStockDialog fila={filaAjuste} onClose={() => setFilaAjuste(null)} />
+
+      {esAdmin && (
+        <ImportarCsvDialog
+          open={importarAbierto}
+          onOpenChange={setImportarAbierto}
+          recurso="inventario"
+          titulo="Importar conteo de inventario"
+          conMotivo
+          onDescargarPlantilla={exportar}
+          ayuda={
+            <>
+              <p>
+                Cada fila fija el stock al número de la columna <strong>Stock</strong> (conteo físico). Se identifica por{' '}
+                <strong>variante_id</strong>, <strong>producto_id</strong> o <strong>SKU</strong>.
+              </p>
+              <p>Las filas con el stock vacío se omiten. Cada cambio queda registrado en el kardex con el motivo.</p>
+            </>
+          }
+        />
+      )}
     </AdminPageContainer>
   );
 }

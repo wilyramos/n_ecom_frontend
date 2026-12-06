@@ -90,7 +90,7 @@ export default function CatalogMobileFilters({ filters, totalProducts }: Props) 
                 <div className="flex-1 overflow-y-auto overscroll-contain px-4 pt-4">
                     {/* Ordenar */}
                     <section className="pb-4">
-                        <h3 className="pb-2.5 text-xs font-semibold uppercase tracking-wider text-brand-charcoal">
+                        <h3 className="pb-2.5 text-sm font-semibold text-brand-charcoal">
                             Ordenar por
                         </h3>
                         <div className="grid grid-cols-2 gap-2">

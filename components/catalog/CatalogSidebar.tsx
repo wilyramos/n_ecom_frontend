@@ -156,7 +156,7 @@ export default function CatalogSidebar({ filters, inDrawer = false }: Props) {
             {/* Encabezado + filtros activos */}
             {!inDrawer && (
                 <div className="flex items-center justify-between pb-3">
-                    <h2 className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-brand-charcoal">
+                    <h2 className="flex items-center gap-2 text-sm font-bold text-brand-charcoal">
                         Filtros
                         {activeCount > 0 && (
                             <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-charcoal px-1 text-[10px] font-semibold text-white">
@@ -313,9 +313,9 @@ function FilterSection({
 }) {
     return (
         <AccordionItem value={value} className="border-b border-border-default">
-            <AccordionTrigger className="justify-between py-3 text-xs font-semibold uppercase tracking-wider text-brand-charcoal hover:no-underline">
+            <AccordionTrigger className="justify-between py-3 text-sm font-semibold text-brand-charcoal hover:no-underline">
                 <span className="flex items-center gap-2">
-                    {title}
+                    {title.charAt(0).toUpperCase() + title.slice(1)}
                     {activos > 0 && (
                         <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-action/15 px-1 text-[10px] font-semibold text-brand-charcoal">
                             {activos}

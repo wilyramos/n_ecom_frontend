@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
 import { actualizarConfiguracionPagosAction } from '../actions/configuracion.actions';
+import { CONFIG_PAGOS_BLOQUEADA, MENSAJE_CONFIG_BLOQUEADA } from '../edicion';
 import type { ConfiguracionPagos } from '../services/configuracion.service';
 
 const EJEMPLO_BASE = 1000;
@@ -34,6 +35,7 @@ export default function MercadoPagoConfigForm({ valorInicial }: { valorInicial: 
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (CONFIG_PAGOS_BLOQUEADA) return;
     if (!recargoValido) {
       toast.error('Ingresa un porcentaje entre 0 y 100.');
       return;
@@ -98,9 +100,12 @@ export default function MercadoPagoConfigForm({ valorInicial }: { valorInicial: 
         </p>
       </div>
 
-      <Button type="submit" disabled={guardando || !recargoValido}>
-        {guardando ? 'Guardando...' : 'Guardar'}
-      </Button>
+      <div className="flex items-center gap-3">
+        <Button type="submit" disabled={CONFIG_PAGOS_BLOQUEADA || guardando || !recargoValido}>
+          {guardando ? 'Guardando...' : 'Guardar'}
+        </Button>
+        {CONFIG_PAGOS_BLOQUEADA && <span className="text-xs text-zinc-500">{MENSAJE_CONFIG_BLOQUEADA}</span>}
+      </div>
     </form>
   );
 }

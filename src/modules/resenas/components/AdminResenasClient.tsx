@@ -18,6 +18,7 @@ import {
     ordenarResenasAction,
 } from "../actions/resenas.actions";
 import ImportarResenasDialog, { EstrellasEditables } from "./ImportarResenasDialog";
+import ResenaFormDialog from "./ResenaFormDialog";
 import { RESENAS_INICIALES } from "../data/resenas-iniciales";
 import { fechaRelativa } from "../lib/parsear-google";
 
@@ -180,6 +181,7 @@ export default function AdminResenasClient({ respuesta, visibles, filtros }: Pro
                             Cargar los {RESENAS_INICIALES.length} comentarios actuales de la web
                         </Button>
                     )}
+                    <ResenaFormDialog />
                     <ImportarResenasDialog />
                 </div>
             </div>
@@ -268,7 +270,9 @@ export default function AdminResenasClient({ respuesta, visibles, filtros }: Pro
                                             {r.visible ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
                                             {r.visible ? "Ocultar" : "Mostrar"}
                                         </Button>
-                                        <button
+                                        <div className="flex items-center gap-0.5">
+                                            <ResenaFormDialog resena={r} />
+                                            <button
                                             type="button"
                                             onClick={() => eliminar(r)}
                                             disabled={ocupado === r._id}
@@ -277,6 +281,7 @@ export default function AdminResenasClient({ respuesta, visibles, filtros }: Pro
                                         >
                                             <Trash2 className="h-3.5 w-3.5" />
                                         </button>
+                                        </div>
                                     </div>
                                 </li>
                             ))}

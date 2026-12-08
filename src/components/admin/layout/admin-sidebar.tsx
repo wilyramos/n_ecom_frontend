@@ -27,7 +27,6 @@ import {
   PanelLeftClose,
   UserRound,
   Ticket,
-  Truck,
   Warehouse,
   Star,
   Heart,
@@ -159,7 +158,6 @@ const sections: NavSection[] = [
     title: "Próximamente",
     accent: "slate",
     items: [
-      { href: "#", label: "Envíos y zonas", icon: Truck, soon: true },
       { href: "#", label: "Reseñas de productos", icon: Star, soon: true },
       { href: "#", label: "Preguntas de clientes", icon: MessageCircle, soon: true },
       { href: "#", label: "Carritos abandonados", icon: ShoppingCart, soon: true },

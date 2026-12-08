@@ -1,6 +1,9 @@
 // File: frontend/app/admin/page.tsx
 
 import Link from "next/link";
+import { Suspense } from "react";
+import { verifySession } from "@/src/auth/dal";
+import PendientesHoy from "@/src/modules/dashboard/components/PendientesHoy";
 import AnalyticsMiniChart from "@/components/admin/analytics/AnalyticsMiniChart";
 import {
   ShoppingCart,
@@ -150,13 +153,33 @@ function SectionCard({ section }: { section: Section }) {
   );
 }
 
+function PendientesSkeleton() {
+  return (
+    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+      {Array.from({ length: 4 }).map((_, i) => (
+        <div key={i} className="h-[88px] animate-pulse rounded-xl border border-zinc-200 bg-zinc-50" />
+      ))}
+    </div>
+  );
+}
+
 export default async function AdminPage() {
+  const { user } = await verifySession();
+  // Mismo criterio que el endpoint /api/notificaciones
+  const verPendientes = user.rol === "administrador" || user.rol === "vendedor";
+
   return (
     <div className="mx-auto w-full max-w-[1400px] space-y-6">
       <header>
         <h1 className="text-lg font-semibold text-zinc-900">Panel de administración</h1>
         <p className="text-xs text-zinc-500">Accesos rápidos y módulos del sistema</p>
       </header>
+
+      {verPendientes && (
+        <Suspense fallback={<PendientesSkeleton />}>
+          <PendientesHoy />
+        </Suspense>
+      )}
 
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
         {quickActions.map((item) => (

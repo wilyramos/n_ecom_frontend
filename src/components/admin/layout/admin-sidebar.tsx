@@ -28,7 +28,6 @@ import {
   UserRound,
   Ticket,
   Warehouse,
-  Star,
   Heart,
   Mail,
   RotateCcw,
@@ -158,7 +157,6 @@ const sections: NavSection[] = [
     title: "Próximamente",
     accent: "slate",
     items: [
-      { href: "#", label: "Reseñas de productos", icon: Star, soon: true },
       { href: "#", label: "Preguntas de clientes", icon: MessageCircle, soon: true },
       { href: "#", label: "Carritos abandonados", icon: ShoppingCart, soon: true },
       { href: "#", label: "Listas de deseos", icon: Heart, soon: true },

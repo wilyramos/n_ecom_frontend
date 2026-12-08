@@ -19,10 +19,32 @@ export type SectionType = z.infer<typeof SectionTypeEnum>;
 // ── SUB-SCHEMAS DE SOPORTE
 // ============================================================================
 
+/** Límite de bloques por sección (igual que el backend) */
+export const MAX_BLOQUES_SECCION = 12;
+
+/** Opción de un ajuste: valor vacío ("") = usar el valor por defecto */
+const opcion = <T extends [string, ...string[]]>(valores: T) =>
+    z.union([z.enum(valores), z.literal("")]).optional().nullable();
+
+export const PROPORCIONES = ["27/9", "21/9", "16/9", "4/3", "1/1", "3/4"] as const;
+
 export const SectionSettingsSchema = z.object({
     bodyText: z.string().optional(),
+    // max 8 por compatibilidad con secciones ya guardadas; el admin ofrece 1–6
     gridColumns: z.coerce.number().int().min(1).max(8).default(4),
-    showTitle: z.boolean().default(true) // 👈 Nuevo campo añadido
+    showTitle: z.boolean().default(true),
+    subtitulo: z.string().trim().max(200).optional().nullable(),
+    verTodoTexto: z.string().trim().max(40).optional().nullable(),
+    verTodoUrl: z.string().trim().max(500).optional().nullable(),
+    columnasMovil: z.union([z.literal(1), z.literal(2), z.literal("")]).optional().nullable(),
+    modoMovil: opcion(["grilla", "carrusel"]),
+    proporcion: opcion([...PROPORCIONES]),
+    ajusteImagen: opcion(["auto", "cubrir", "contener"]),
+    textoPosicion: opcion(["abajo", "centro", "oculto"]),
+    espaciado: opcion(["compacto", "normal", "amplio"]),
+    fondo: opcion(["ninguno", "gris", "oscuro"]),
+    ancho: opcion(["contenido", "completo"]),
+    alineacion: opcion(["izquierda", "centro"]),
 });
 export type SectionSettings = z.infer<typeof SectionSettingsSchema>;
 
@@ -41,7 +63,9 @@ export const SectionBlockSchema = z.object({
     title:     z.string().trim().optional().or(z.literal('')),
     subtitle:  z.string().trim().optional().or(z.literal('')),
     imageUrl:  z.string().optional().or(z.literal('')),
+    imagenMovil: z.string().optional().nullable().or(z.literal('')),
     linkTo:    z.string().trim().optional().or(z.literal('')),
+    botonTexto: z.string().trim().max(40).optional().nullable().or(z.literal('')),
     productId: z.union([
         z.string(),
         ProductRefSchema,
@@ -71,8 +95,8 @@ export const CreateSectionDTOSchema = z.object({
     settings: SectionSettingsSchema,
     blocks:   z.array(SectionBlockSchema)
         .default([])
-        .refine((val) => val.length <= 8, {
-            message: "La sección no puede contener más de 8 bloques de contenido."
+        .refine((val) => val.length <= MAX_BLOQUES_SECCION, {
+            message: `La sección no puede contener más de ${MAX_BLOQUES_SECCION} bloques de contenido.`
         })
 });
 export type CreateSectionDTO = z.infer<typeof CreateSectionDTOSchema>;

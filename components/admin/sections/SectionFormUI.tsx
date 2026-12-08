@@ -8,12 +8,16 @@ import {
     SECTION_TYPE_LABELS,
     SectionType,
     SectionBlock,
+    SectionSettings,
+    MAX_BLOQUES_SECCION,
 } from "@/src/schemas/section.schema";
+import SectionRenderer, { type ProductoVistaPrevia } from "@/components/home/sections/SectionRenderer";
+import PresentacionSeccion, { type AjustesPresentacion } from "./PresentacionSeccion";
+import EditorTextoSimple from "./EditorTextoSimple";
 import { FormActionState } from "@/actions/section-action";
-import { Plus, Trash2, Save, ArrowLeft, AlertCircle, Info, Search, Loader2, CheckCircle2 } from "lucide-react";
+import { Plus, Trash2, Save, ArrowLeft, AlertCircle, Info, Search, Loader2, CheckCircle2, ArrowUp, ArrowDown, Eye } from "lucide-react";
 import Link from "next/link";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -31,9 +35,20 @@ interface LocalBlockState {
     title: string;
     subtitle: string;
     imageUrl: string;
+    imagenMovil: string;
     linkTo: string;
+    botonTexto: string;
     productId: string;
 }
+
+const BLOQUE_VACIO: LocalBlockState = {
+    title: "", subtitle: "", imageUrl: "", imagenMovil: "", linkTo: "", botonTexto: "", productId: "",
+};
+
+const CLAVES_PRESENTACION = [
+    "subtitulo", "verTodoTexto", "verTodoUrl", "columnasMovil", "modoMovil", "proporcion",
+    "ajusteImagen", "textoPosicion", "espaciado", "fondo", "ancho", "alineacion",
+] as const;
 
 interface ProductSearchResult {
     _id: string;
@@ -54,7 +69,7 @@ interface SectionFormUIProps {
 
 const SECTION_TYPE_DESCRIPTIONS: Record<SectionType, string> = {
     featured_collections: "Bloques de imagen con enlace. Ideal para destacar categorías o campañas visuales.",
-    product_grid: "Cuadrícula de productos vinculados por ID. Requiere al menos un bloque con productId o imagen.",
+    product_grid: "Productos del catálogo (búscalos con la lupa) y, si quieres, banners de imagen entre ellos.",
     rich_text: "Contenido editorial libre. No utiliza bloques; usa el campo de cuerpo de texto.",
     image_gallery: "Imágenes de la sección “Ubicación” de la portada, en el orden de los bloques. Reemplaza las fotos fijas de la tienda.",
 };
@@ -113,7 +128,9 @@ export default function SectionFormUI({
                 title: b.title ?? "",
                 subtitle: b.subtitle ?? "",
                 imageUrl: b.imageUrl ?? "",
+                imagenMovil: b.imagenMovil ?? "",
                 linkTo: b.linkTo ?? "",
+                botonTexto: b.botonTexto ?? "",
                 productId: typeof b.productId === "object" && b.productId
                     ? b.productId._id
                     : (b.productId ?? ""),
@@ -135,6 +152,35 @@ export default function SectionFormUI({
             ? Boolean(submitted.settings.showTitle)
             : (initialData?.settings?.showTitle ?? true)
     );
+
+    const settingsOrigen = (submitted?.settings ?? initialData?.settings ?? {}) as Partial<SectionSettings>;
+    const resolverAjustes = (): AjustesPresentacion => {
+        const a: AjustesPresentacion = {};
+        for (const k of CLAVES_PRESENTACION) {
+            const v = settingsOrigen[k];
+            if (v !== undefined && v !== null) (a as Record<string, unknown>)[k] = v;
+        }
+        return a;
+    };
+    const [ajustes, setAjustes] = useState<AjustesPresentacion>(resolverAjustes);
+    const [titulo, setTitulo] = useState<string>((submitted?.title as string) ?? initialData?.title ?? "");
+    const [columnas, setColumnas] = useState<number>(Number(settingsOrigen.gridColumns) || 4);
+    const [cuerpoTexto, setCuerpoTexto] = useState<string>(settingsOrigen.bodyText ?? "");
+
+    // Nombre/imagen de los productos para la vista previa (los ya guardados vienen poblados)
+    const [productosPreview, setProductosPreview] = useState<Record<string, ProductoVistaPrevia>>(() => {
+        const mapa: Record<string, ProductoVistaPrevia> = {};
+        (initialData?.blocks ?? []).forEach((b) => {
+            if (b.productId && typeof b.productId === "object") {
+                mapa[b.productId._id] = {
+                    nombre: b.productId.nombre ?? "Producto",
+                    imagen: b.productId.imagenes?.[0],
+                    precio: b.productId.precio ?? undefined,
+                };
+            }
+        });
+        return mapa;
+    });
 
     const errorCountRef = useRef(0);
     const [formKey, setFormKey] = useState(0);
@@ -166,6 +212,10 @@ export default function SectionFormUI({
                     ? Boolean(submitted.settings.showTitle)
                     : (initialData?.settings?.showTitle ?? true)
             );
+            setAjustes(resolverAjustes());
+            setTitulo((submitted?.title as string) ?? initialData?.title ?? "");
+            setColumnas(Number(settingsOrigen.gridColumns) || 4);
+            setCuerpoTexto(settingsOrigen.bodyText ?? "");
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [state]);
@@ -205,6 +255,10 @@ export default function SectionFormUI({
 
     const handleSelectProduct = (product: ProductSearchResult) => {
         if (activeBlockIndex !== null) {
+            setProductosPreview((prev) => ({
+                ...prev,
+                [product._id]: { nombre: product.nombre, imagen: product.imagenes?.[0], precio: product.precio },
+            }));
             setBlocks((prev) => {
                 const updated = [...prev];
                 // 👈 Armamos automáticamente el linkTo basado en el slug del producto
@@ -223,8 +277,18 @@ export default function SectionFormUI({
 
     // ── GESTIÓN DE BLOQUES ──
     const handleAddBlock = () => {
-        if (blocks.length >= 8) return;
-        setBlocks((prev) => [...prev, { title: "", subtitle: "", imageUrl: "", linkTo: "", productId: "" }]);
+        if (blocks.length >= MAX_BLOQUES_SECCION) return;
+        setBlocks((prev) => [...prev, { ...BLOQUE_VACIO }]);
+    };
+
+    const moverBloque = (i: number, delta: -1 | 1) => {
+        setBlocks((prev) => {
+            const j = i + delta;
+            if (j < 0 || j >= prev.length) return prev;
+            const copia = [...prev];
+            [copia[i], copia[j]] = [copia[j], copia[i]];
+            return copia;
+        });
     };
 
     const handleRemoveBlock = (i: number) => {
@@ -239,15 +303,23 @@ export default function SectionFormUI({
         });
     };
 
-    const resolvedTitle = (submitted?.title as string) ?? initialData?.title ?? "";
-    const resolvedGridColumns = (submitted?.settings as { gridColumns?: number } | undefined)?.gridColumns
-        ?? initialData?.settings?.gridColumns ?? 4;
-    const resolvedBodyText = (submitted?.settings as { bodyText?: string } | undefined)?.bodyText
-        ?? initialData?.settings?.bodyText ?? "";
     const resolvedOrder = (submitted?.order as number) ?? initialData?.order ?? 0;
 
     const hasErrors = state.fields && Object.keys(state.fields).length > 0;
-    const isMaxBlocksReached = blocks.length >= 8;
+    const isMaxBlocksReached = blocks.length >= MAX_BLOQUES_SECCION;
+
+    // Sección tal como quedaría, para la vista previa
+    const seccionPreview = {
+        title: titulo,
+        type: sectionType,
+        settings: { ...ajustes, gridColumns: columnas, showTitle, bodyText: cuerpoTexto } as SectionSettings,
+        blocks: blocks.map((b) => ({
+            ...b,
+            productId: b.productId || undefined,
+            imagenMovil: b.imagenMovil || undefined,
+            botonTexto: b.botonTexto || undefined,
+        })) as SectionBlock[],
+    };
 
 
     return (
@@ -260,6 +332,7 @@ export default function SectionFormUI({
                 <input type="hidden" name="blocksData" value={JSON.stringify(blocks)} />
                 <input type="hidden" name="isActive" value={String(isActive)} />
                 <input type="hidden" name="settings.showTitle" value={String(showTitle)} />
+                <input type="hidden" name="settingsData" value={JSON.stringify(ajustes)} />
 
                 {/* ── Banner de errores globales ── */}
                 {hasErrors && (
@@ -321,14 +394,15 @@ export default function SectionFormUI({
                             </CardHeader>
                             <CardContent className="space-y-4">
                                 <Field
-                                    label="Título Interno / Administrativo"
+                                    label="Título de la sección"
                                     required
                                     error={state.fields?.title}
-                                    hint="Obligatorio para el sistema. Puedes ocultarlo visualmente a los clientes con el control de abajo."
+                                    hint="Es el encabezado que ven los clientes. Puedes ocultarlo con el interruptor de abajo."
                                 >
                                     <Input
                                         name="title"
-                                        defaultValue={resolvedTitle}
+                                        value={titulo}
+                                        onChange={(e) => setTitulo(e.target.value)}
                                         disabled={isPending}
                                         placeholder="Ej: Categorías populares — Verano 2025"
                                         className={`h-10 text-sm bg-background/50 rounded-sm focus-visible:ring-1 focus-visible:ring-primary ${state.fields?.title ? "border-destructive/60 focus-visible:ring-destructive" : "border-border/40"}`}
@@ -401,42 +475,53 @@ export default function SectionFormUI({
 
                                     {sectionType !== "rich_text" && (
                                         <Field
-                                            label="Columnas en Grilla"
+                                            label="Columnas en computadora"
                                             error={state.fields?.["settings.gridColumns"]}
-                                            hint="Columnas visibles en pantallas de escritorio (1–8)."
+                                            hint="Cuántos bloques por fila en pantallas grandes."
                                         >
-                                            <Input
-                                                type="number"
-                                                name="settings.gridColumns"
-                                                defaultValue={resolvedGridColumns}
-                                                disabled={isPending}
-                                                min={1}
-                                                max={8}
-                                                className="h-10 text-sm bg-background/50 border-border/40 rounded-sm"
-                                            />
+                                            <input type="hidden" name="settings.gridColumns" value={columnas} />
+                                            <div className="flex gap-1">
+                                                {[1, 2, 3, 4, 5, 6].map((n) => (
+                                                    <button
+                                                        key={n}
+                                                        type="button"
+                                                        disabled={isPending}
+                                                        onClick={() => setColumnas(n)}
+                                                        className={cn(
+                                                            "h-10 flex-1 rounded-md border text-sm font-semibold transition-colors",
+                                                            columnas === n
+                                                                ? "border-foreground bg-foreground text-background"
+                                                                : "border-border bg-background hover:bg-muted/40"
+                                                        )}
+                                                    >
+                                                        {n}
+                                                    </button>
+                                                ))}
+                                            </div>
                                         </Field>
                                     )}
                                 </div>
 
                                 {sectionType === "rich_text" && (
                                     <Field
-                                        label="Cuerpo de Texto"
+                                        label="Texto"
                                         required
                                         error={state.fields?.["settings.bodyText"]}
-                                        hint="Acepta texto plano o HTML. Se renderizará directamente en la tienda."
+                                        hint="Selecciona texto y usa los botones para darle formato."
                                     >
-                                        <Textarea
-                                            name="settings.bodyText"
-                                            defaultValue={resolvedBodyText}
-                                            disabled={isPending}
-                                            rows={6}
-                                            placeholder="<p>Contenido editorial o HTML...</p>"
-                                            className={`text-sm bg-background/50 border-border/40 rounded-sm font-mono ${state.fields?.["settings.bodyText"] ? "border-destructive/60 focus-visible:ring-destructive" : ""}`}
-                                        />
+                                        <input type="hidden" name="settings.bodyText" value={cuerpoTexto} />
+                                        <EditorTextoSimple valor={cuerpoTexto} onChange={setCuerpoTexto} disabled={isPending} />
                                     </Field>
                                 )}
                             </CardContent>
                         </Card>
+
+                        <PresentacionSeccion
+                            tipo={sectionType}
+                            ajustes={ajustes}
+                            onChange={(cambios) => setAjustes((prev) => ({ ...prev, ...cambios }))}
+                            disabled={isPending}
+                        />
                     </div>
 
                     {/* Columna lateral */}
@@ -498,7 +583,7 @@ export default function SectionFormUI({
                                     </div>
                                     <div className="flex justify-between">
                                         <span className="text-muted-foreground">Bloques</span>
-                                        <span className="font-semibold text-foreground">{blocks.length} / 8</span>
+                                        <span className="font-semibold text-foreground">{blocks.length} / {MAX_BLOQUES_SECCION}</span>
                                     </div>
                                     {initialData.updatedAt && (
                                         <div className="flex justify-between">
@@ -526,7 +611,7 @@ export default function SectionFormUI({
                                 </CardTitle>
                                 {/* 👈 Nueva indicación de tamaño añadida aquí */}
                                 <p className="text-xs text-muted-foreground/80">
-                                    Tamaño recomendado si usas una imagen completa de extremo a extremo: <strong>2700px de ancho x 900px de altura</strong>.
+                                    Usa imágenes con la misma proporción elegida en &quot;Presentación&quot; (p. ej. panorámica 27:9 → 2700 × 900 px; cuadrada → 1200 × 1200 px).
                                 </p>
                             </div>
                             <Button
@@ -552,7 +637,7 @@ export default function SectionFormUI({
                             {isMaxBlocksReached && (
                                 <div className="flex items-center gap-2 bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400 p-3 rounded-lg text-xs font-medium">
                                     <Info className="w-4 h-4 shrink-0" />
-                                    Se ha alcanzado el límite máximo de 8 bloques de contenido configurables por sección.
+                                    Se alcanzó el límite de {MAX_BLOQUES_SECCION} bloques por sección.
                                 </div>
                             )}
 
@@ -594,6 +679,29 @@ export default function SectionFormUI({
                                                             </span>
                                                         )}
                                                     </div>
+                                                    <div className="flex items-center gap-0.5">
+                                                    <Button
+                                                        type="button"
+                                                        variant="ghost"
+                                                        size="icon"
+                                                        disabled={isPending || index === 0}
+                                                        onClick={() => moverBloque(index, -1)}
+                                                        className="h-7 w-7 text-muted-foreground"
+                                                        title="Subir"
+                                                    >
+                                                        <ArrowUp className="w-3.5 h-3.5" />
+                                                    </Button>
+                                                    <Button
+                                                        type="button"
+                                                        variant="ghost"
+                                                        size="icon"
+                                                        disabled={isPending || index === blocks.length - 1}
+                                                        onClick={() => moverBloque(index, 1)}
+                                                        className="h-7 w-7 text-muted-foreground"
+                                                        title="Bajar"
+                                                    >
+                                                        <ArrowDown className="w-3.5 h-3.5" />
+                                                    </Button>
                                                     <Button
                                                         type="button"
                                                         variant="ghost"
@@ -604,6 +712,7 @@ export default function SectionFormUI({
                                                     >
                                                         <Trash2 className="w-3.5 h-3.5" />
                                                     </Button>
+                                                    </div>
                                                 </div>
 
                                                 {/* Distribución visual: Imagen al inicio */}
@@ -636,6 +745,28 @@ export default function SectionFormUI({
                                                                     </Button>
                                                                 }
                                                             />
+                                                            <MediaPicker
+                                                                kind="image"
+                                                                folder="sections"
+                                                                max={1}
+                                                                value={block.imagenMovil ? [block.imagenMovil] : []}
+                                                                onChange={(urls) => handleBlockChange(index, "imagenMovil", urls[0] ?? "")}
+                                                                title="Imagen para celular"
+                                                                trigger={
+                                                                    <Button type="button" variant="ghost" size="sm" className="h-7 text-[11px] text-muted-foreground">
+                                                                        {block.imagenMovil ? "Cambiar imagen de celular" : "+ Imagen para celular (opcional)"}
+                                                                    </Button>
+                                                                }
+                                                            />
+                                                            {block.imagenMovil && (
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => handleBlockChange(index, "imagenMovil", "")}
+                                                                    className="text-left text-[11px] text-muted-foreground underline-offset-2 hover:underline"
+                                                                >
+                                                                    Quitar imagen de celular
+                                                                </button>
+                                                            )}
                                                         </div>
                                                     </div>
 
@@ -666,7 +797,15 @@ export default function SectionFormUI({
                                                                 value={block.linkTo}
                                                                 disabled={isPending}
                                                                 onChange={(e: ChangeEvent<HTMLInputElement>) => handleBlockChange(index, "linkTo", e.target.value)}
-                                                                placeholder="Destino — /productos/tu-producto"
+                                                                placeholder="Enlace al hacer clic — /catalogo/iphone"
+                                                                className="h-9 text-xs bg-background border-border/40 rounded-sm"
+                                                            />
+                                                            <Input
+                                                                value={block.botonTexto}
+                                                                disabled={isPending}
+                                                                maxLength={40}
+                                                                onChange={(e: ChangeEvent<HTMLInputElement>) => handleBlockChange(index, "botonTexto", e.target.value)}
+                                                                placeholder="Texto del botón (opcional) — Comprar ahora"
                                                                 className="h-9 text-xs bg-background border-border/40 rounded-sm"
                                                             />
 
@@ -704,12 +843,35 @@ export default function SectionFormUI({
 
                             {blocks.length > 0 && (
                                 <p className="text-right text-xs text-muted-foreground mt-2">
-                                    {blocks.length} / 8 bloque{blocks.length !== 1 ? "s" : ""} configurado{blocks.length !== 1 ? "s" : ""}
+                                    {blocks.length} / {MAX_BLOQUES_SECCION} bloque{blocks.length !== 1 ? "s" : ""}
                                 </p>
                             )}
                         </CardContent>
                     </Card>
                 )}
+
+                {/* ── Vista previa ── */}
+                <Card className="rounded-xl border-border shadow-none overflow-hidden">
+                    <CardHeader className="py-4 border-b border-border">
+                        <CardTitle className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                            <Eye className="w-3.5 h-3.5" /> Vista previa
+                        </CardTitle>
+                        <p className="text-xs text-muted-foreground">
+                            Así se verá en la portada (vista de computadora). Se actualiza mientras editas.
+                        </p>
+                    </CardHeader>
+                    <CardContent className="p-0">
+                        <div className="bg-white">
+                            {sectionType === "image_gallery" ? (
+                                <p className="p-6 text-center text-xs text-muted-foreground">
+                                    Esta galería se muestra en la sección &quot;Ubicación&quot; de la portada.
+                                </p>
+                            ) : (
+                                <SectionRenderer section={seccionPreview} productosPreview={productosPreview} />
+                            )}
+                        </div>
+                    </CardContent>
+                </Card>
             </form>
 
             {/* ── MODAL GLOBAL DE BÚSQUEDA DE PRODUCTOS ── */}

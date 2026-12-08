@@ -29,7 +29,6 @@ import {
   Ticket,
   Warehouse,
   Mail,
-  MessageCircle,
   CreditCard,
   LineChart,
   KeyRound,
@@ -156,7 +155,6 @@ const sections: NavSection[] = [
     title: "Próximamente",
     accent: "slate",
     items: [
-      { href: "#", label: "Preguntas de clientes", icon: MessageCircle, soon: true },
       { href: "#", label: "Carritos abandonados", icon: ShoppingCart, soon: true },
       { href: "#", label: "Boletas y facturas (SUNAT)", icon: FileText, soon: true },
       { href: "#", label: "Correo y newsletter", icon: Mail, soon: true },

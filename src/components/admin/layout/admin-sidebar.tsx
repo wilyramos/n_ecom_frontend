@@ -28,10 +28,8 @@ import {
   UserRound,
   Ticket,
   Warehouse,
-  Heart,
   Mail,
   RotateCcw,
-  Gift,
   MessageCircle,
   CreditCard,
   LineChart,
@@ -159,11 +157,9 @@ const sections: NavSection[] = [
     items: [
       { href: "#", label: "Preguntas de clientes", icon: MessageCircle, soon: true },
       { href: "#", label: "Carritos abandonados", icon: ShoppingCart, soon: true },
-      { href: "#", label: "Listas de deseos", icon: Heart, soon: true },
       { href: "#", label: "Devoluciones", icon: RotateCcw, soon: true },
       { href: "#", label: "Boletas y facturas (SUNAT)", icon: FileText, soon: true },
       { href: "#", label: "Correo y newsletter", icon: Mail, soon: true },
-      { href: "#", label: "Programa de puntos", icon: Gift, soon: true },
     ],
   },
   {

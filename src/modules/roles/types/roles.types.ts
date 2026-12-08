@@ -13,6 +13,7 @@ export type Permiso =
   | 'pedidos.devoluciones'
   | 'inventario.ver'
   | 'inventario.ajustar'
+  | 'correos.gestionar'
   | 'resenas.gestionar';
 
 export type RolBase = 'administrador' | 'vendedor' | 'colaborador';

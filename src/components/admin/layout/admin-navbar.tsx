@@ -33,6 +33,8 @@ const routeNames: Record<string, string> = {
   attendance: "Asistencias",
   settings: "Configuración",
   profile: "Mi Perfil",
+  correos: "Correos",
+  nuevo: "Nuevo",
   resenas: "Comentarios de Google",
 };
 

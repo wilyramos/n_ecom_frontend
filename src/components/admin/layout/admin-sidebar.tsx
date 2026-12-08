@@ -145,6 +145,7 @@ const sections: NavSection[] = [
     items: [
       { href: "/admin/reports", label: "Reportes", icon: BarChart3 },
       { href: "/admin/analytics", label: "Analíticas", icon: LineChart },
+      { href: "/admin/correos", label: "Correos", icon: Mail, permiso: "correos.gestionar" },
       { href: "/admin/claims", label: "Reclamaciones", icon: ShieldAlert },
       { href: "/admin/users", label: "Equipo", icon: Users },
       { href: "/admin/roles", label: "Roles y permisos", icon: KeyRound, permiso: "roles.gestionar" },
@@ -157,7 +158,6 @@ const sections: NavSection[] = [
     items: [
       { href: "#", label: "Carritos abandonados", icon: ShoppingCart, soon: true },
       { href: "#", label: "Boletas y facturas (SUNAT)", icon: FileText, soon: true },
-      { href: "#", label: "Correo y newsletter", icon: Mail, soon: true },
     ],
   },
   {

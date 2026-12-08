@@ -34,6 +34,7 @@ import {
   LineChart,
   KeyRound,
   LucideIcon,
+  MessageSquareQuote,
 } from "lucide-react";
 import { usePermisos } from "@/src/modules/roles/components/PermisosProvider";
 import type { Permiso } from "@/src/modules/roles/types/roles.types";
@@ -136,6 +137,7 @@ const sections: NavSection[] = [
       { href: "/admin/sections", label: "Secciones", icon: Layers },
       { href: "/admin/advertisements", label: "Avisos", icon: Megaphone },
       { href: "/admin/pages", label: "Páginas", icon: FileStack },
+      { href: "/admin/resenas", label: "Comentarios de Google", icon: MessageSquareQuote, permiso: "resenas.gestionar" },
     ],
   },
   {

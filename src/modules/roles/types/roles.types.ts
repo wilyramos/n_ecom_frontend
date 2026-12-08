@@ -12,7 +12,8 @@ export type Permiso =
   | 'pedidos.exportar'
   | 'pedidos.devoluciones'
   | 'inventario.ver'
-  | 'inventario.ajustar';
+  | 'inventario.ajustar'
+  | 'resenas.gestionar';
 
 export type RolBase = 'administrador' | 'vendedor' | 'colaborador';
 

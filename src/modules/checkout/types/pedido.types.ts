@@ -93,6 +93,38 @@ export interface ICuponPedido {
   descuento: number;
 }
 
+export type MedioReembolso = 'pasarela' | 'transferencia' | 'efectivo' | 'yape_plin' | 'otro';
+
+export const MEDIOS_REEMBOLSO: Record<MedioReembolso, string> = {
+  pasarela: 'Por la pasarela (misma tarjeta)',
+  transferencia: 'Transferencia bancaria',
+  efectivo: 'Efectivo',
+  yape_plin: 'Yape / Plin',
+  otro: 'Otro',
+};
+
+export interface IItemDevolucion {
+  /** Posición del ítem en pedido.items */
+  indice: number;
+  nombre: string;
+  quantity: number;
+  reponerStock?: boolean;
+}
+
+export interface IDevolucion {
+  _id?: string;
+  items: IItemDevolucion[];
+  motivo?: string;
+  reembolso?: {
+    monto: number;
+    medio: MedioReembolso;
+    fecha: string;
+    referencia?: string;
+  };
+  registradoPor?: { _id: string; nombre?: string; apellidos?: string } | string;
+  createdAt: string;
+}
+
 export interface IPedido {
   _id: string;
   codigoPedido?: string;
@@ -116,6 +148,8 @@ export interface IPedido {
   currency: string;
   status: EstadoPedido;
   statusHistory?: IHistorialEstado[]; // NUEVO: Agregado a la interfaz principal
+  /** Devoluciones registradas desde el panel */
+  devoluciones?: IDevolucion[];
   shippingAddress: IDireccionEnvio;
   payment: IInfoPago;
   createdAt: string;

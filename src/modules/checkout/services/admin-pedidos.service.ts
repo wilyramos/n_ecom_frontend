@@ -127,7 +127,14 @@ export async function getAdminPedidoById(identifier: string, token: string): Pro
     if (!res.ok) return null;
 
     const responseData = await res.json();
-    return (responseData.data as IPedido) || null;
+    const pedido = (responseData.data as IPedido) || null;
+
+    // La consulta por código es pública y omite datos internos (p. ej. el detalle de devoluciones):
+    // con el _id se pide la versión completa del panel.
+    if (pedido && !isMongoId && pedido._id) {
+      return (await getAdminPedidoById(pedido._id, token)) ?? pedido;
+    }
+    return pedido;
   } catch (error) {
     console.error('[getAdminPedidoById Error]:', error);
     return null;

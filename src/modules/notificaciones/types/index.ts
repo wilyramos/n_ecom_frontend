@@ -19,5 +19,11 @@ export interface RespuestaNotificaciones {
         reclamosPendientes: number;
         stockAgotado: number;
         stockBajo: number;
+        /** false si el usuario no puede ver el inventario. Opcional: backends anteriores no lo envían */
+        incluyeStock?: boolean;
+        /** ISO del pedido por preparar más antiguo */
+        pedidoMasAntiguo?: string | null;
+        /** ISO del reclamo pendiente más antiguo */
+        reclamoMasAntiguo?: string | null;
     };
 }

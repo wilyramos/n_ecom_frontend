@@ -27,18 +27,14 @@ import {
   PanelLeftClose,
   UserRound,
   Ticket,
-  Truck,
   Warehouse,
-  Star,
-  Heart,
   Mail,
-  RotateCcw,
-  Gift,
   MessageCircle,
   CreditCard,
   LineChart,
   KeyRound,
   LucideIcon,
+  MessageSquareQuote,
 } from "lucide-react";
 import { usePermisos } from "@/src/modules/roles/components/PermisosProvider";
 import type { Permiso } from "@/src/modules/roles/types/roles.types";
@@ -141,6 +137,7 @@ const sections: NavSection[] = [
       { href: "/admin/sections", label: "Secciones", icon: Layers },
       { href: "/admin/advertisements", label: "Avisos", icon: Megaphone },
       { href: "/admin/pages", label: "Páginas", icon: FileStack },
+      { href: "/admin/resenas", label: "Comentarios de Google", icon: MessageSquareQuote, permiso: "resenas.gestionar" },
     ],
   },
   {
@@ -159,15 +156,10 @@ const sections: NavSection[] = [
     title: "Próximamente",
     accent: "slate",
     items: [
-      { href: "#", label: "Envíos y zonas", icon: Truck, soon: true },
-      { href: "#", label: "Reseñas de productos", icon: Star, soon: true },
       { href: "#", label: "Preguntas de clientes", icon: MessageCircle, soon: true },
       { href: "#", label: "Carritos abandonados", icon: ShoppingCart, soon: true },
-      { href: "#", label: "Listas de deseos", icon: Heart, soon: true },
-      { href: "#", label: "Devoluciones", icon: RotateCcw, soon: true },
       { href: "#", label: "Boletas y facturas (SUNAT)", icon: FileText, soon: true },
       { href: "#", label: "Correo y newsletter", icon: Mail, soon: true },
-      { href: "#", label: "Programa de puntos", icon: Gift, soon: true },
     ],
   },
   {

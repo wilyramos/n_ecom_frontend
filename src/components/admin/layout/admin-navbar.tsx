@@ -33,6 +33,7 @@ const routeNames: Record<string, string> = {
   attendance: "Asistencias",
   settings: "Configuración",
   profile: "Mi Perfil",
+  resenas: "Comentarios de Google",
 };
 
 interface AdminNavbarProps {

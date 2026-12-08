@@ -195,3 +195,71 @@ export async function updateBulkAdminPedidoStatusAction(
     return { success: false, message: 'Error interno al procesar la actualización masiva.' };
   }
 }
+const registrarDevolucionSchema = z.object({
+  pedidoId: z.string().regex(objectIdRegex, { message: 'Identificador de pedido inválido.' }),
+  items: z
+    .array(
+      z.object({
+        indice: z.number().int().min(0),
+        quantity: z.number().int().positive(),
+        reponerStock: z.boolean(),
+      })
+    )
+    .min(1, { message: 'Selecciona al menos un producto a devolver.' }),
+  motivo: z.string().trim().min(3, { message: 'Indica el motivo de la devolución.' }).max(500),
+  reembolso: z
+    .object({
+      monto: z.number().positive({ message: 'El monto del reembolso debe ser mayor a 0.' }),
+      medio: z.enum(['pasarela', 'transferencia', 'efectivo', 'yape_plin', 'otro']),
+      fecha: z.string().optional(),
+      referencia: z.string().trim().max(100).optional(),
+    })
+    .optional(),
+});
+
+export type RegistrarDevolucionPayload = z.infer<typeof registrarDevolucionSchema>;
+
+/**
+ * Registra una devolución (parcial o total) y, opcionalmente, el reembolso.
+ */
+export async function registrarDevolucionAction(
+  payload: RegistrarDevolucionPayload
+): Promise<{ success: boolean; message?: string; data?: IPedido }> {
+  try {
+    const validation = registrarDevolucionSchema.safeParse(payload);
+    if (!validation.success) {
+      return { success: false, message: validation.error.issues[0]?.message || 'Datos de devolución inválidos.' };
+    }
+
+    const token = await getAuthToken();
+    if (!token) {
+      return { success: false, message: 'Sesión expirada o permisos insuficientes.' };
+    }
+
+    const { pedidoId, ...body } = validation.data;
+    const res = await fetch(`${API_URL}/pedidos/${encodeURIComponent(pedidoId)}/devoluciones`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify(body),
+      cache: 'no-store',
+    });
+
+    const responseData = await res.json().catch(() => ({}));
+
+    if (!res.ok) {
+      return { success: false, message: responseData.message || 'No se pudo registrar la devolución.' };
+    }
+
+    revalidatePath('/admin/pedidos');
+    revalidatePath(`/admin/pedidos/${pedidoId}`);
+
+    return {
+      success: true,
+      data: responseData.data,
+      message: responseData.message || 'Devolución registrada correctamente.',
+    };
+  } catch (error) {
+    console.error('[registrarDevolucionAction Error]:', error);
+    return { success: false, message: 'Fallo de red al conectar con el servidor.' };
+  }
+}

@@ -5,7 +5,7 @@
 // Ajustes de cómo se ve una sección en la portada. Cada opción tiene un valor
 // "Predeterminado" que conserva el aspecto de siempre.
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { AdminCardWrapper } from "@/src/components/admin/layout/admin-card-wrapper";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import type { SectionSettings, SectionType } from "@/src/schemas/section.schema";
@@ -55,7 +55,7 @@ function Selector({
 }) {
     return (
         <div className="space-y-1.5">
-            <p className="text-sm font-medium text-foreground">{etiqueta}</p>
+            <p className="text-xs font-semibold text-zinc-700">{etiqueta}</p>
             <div className="flex flex-wrap gap-1">
                 {opciones.map((o) => (
                     <button
@@ -65,17 +65,17 @@ function Selector({
                         title={o.ayuda}
                         onClick={() => onChange(o.valor)}
                         className={cn(
-                            "rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors",
+                            "rounded-md border px-2 py-1 text-[11px] font-medium transition-colors",
                             valor === o.valor
-                                ? "border-foreground bg-foreground text-background"
-                                : "border-border bg-background text-foreground hover:bg-muted/40"
+                                ? "border-zinc-900 bg-zinc-900 text-white"
+                                : "border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50"
                         )}
                     >
                         {o.etiqueta}
                     </button>
                 ))}
             </div>
-            {ayuda && <p className="text-xs text-muted-foreground">{ayuda}</p>}
+            {ayuda && <p className="text-[11px] text-zinc-400">{ayuda}</p>}
         </div>
     );
 }
@@ -89,21 +89,19 @@ export default function PresentacionSeccion({ tipo, ajustes, onChange, disabled 
     const conImagenes = tipo === "featured_collections" || tipo === "product_grid";
 
     return (
-        <Card className="rounded-xl border-border shadow-none">
-            <CardHeader className="py-4 border-b border-border mb-4">
-                <CardTitle className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                    Presentación
-                </CardTitle>
-                <p className="text-xs text-muted-foreground">
+        <AdminCardWrapper padding="default">
+            <div className="mb-3 border-b border-zinc-100 pb-3">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-700">Presentación</h3>
+                <p className="mt-0.5 text-[11px] text-zinc-400">
                     Cómo se ve en la portada. &quot;Predeterminado&quot; mantiene el diseño de siempre.
                 </p>
-            </CardHeader>
-            <CardContent className="space-y-5">
+            </div>
+            <div className="space-y-4">
                 {/* Encabezado */}
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                    <div className="space-y-1.5 sm:col-span-3">
-                        <label htmlFor="sec-subtitulo" className="text-sm font-medium">
-                            Subtítulo <span className="text-xs font-normal text-muted-foreground">(opcional)</span>
+                <div className="grid grid-cols-1 gap-3">
+                    <div className="space-y-1.5">
+                        <label htmlFor="sec-subtitulo" className="text-xs font-semibold text-zinc-700">
+                            Subtítulo <span className="text-[11px] font-normal text-zinc-400">(opcional)</span>
                         </label>
                         <Input
                             id="sec-subtitulo"
@@ -112,13 +110,13 @@ export default function PresentacionSeccion({ tipo, ajustes, onChange, disabled 
                             maxLength={200}
                             disabled={disabled}
                             placeholder="Ej.: Los más vendidos de la semana"
-                            className="h-9 text-sm"
+                            className="h-8 text-xs"
                         />
                     </div>
                     {conBloques && (
                         <>
                             <div className="space-y-1.5">
-                                <label htmlFor="sec-vertodo-texto" className="text-sm font-medium">
+                                <label htmlFor="sec-vertodo-texto" className="text-xs font-semibold text-zinc-700">
                                     Texto del enlace
                                 </label>
                                 <Input
@@ -128,12 +126,12 @@ export default function PresentacionSeccion({ tipo, ajustes, onChange, disabled 
                                     maxLength={40}
                                     disabled={disabled}
                                     placeholder="Ver todo"
-                                    className="h-9 text-sm"
+                                    className="h-8 text-xs"
                                 />
                             </div>
-                            <div className="space-y-1.5 sm:col-span-2">
-                                <label htmlFor="sec-vertodo-url" className="text-sm font-medium">
-                                    Enlace &quot;Ver todo&quot; <span className="text-xs font-normal text-muted-foreground">(vacío = sin enlace)</span>
+                            <div className="space-y-1.5">
+                                <label htmlFor="sec-vertodo-url" className="text-xs font-semibold text-zinc-700">
+                                    Enlace &quot;Ver todo&quot; <span className="text-[11px] font-normal text-zinc-400">(vacío = sin enlace)</span>
                                 </label>
                                 <Input
                                     id="sec-vertodo-url"
@@ -142,7 +140,7 @@ export default function PresentacionSeccion({ tipo, ajustes, onChange, disabled 
                                     maxLength={500}
                                     disabled={disabled}
                                     placeholder="/catalogo/iphone"
-                                    className="h-9 text-sm"
+                                    className="h-8 text-xs"
                                 />
                             </div>
                         </>
@@ -151,7 +149,7 @@ export default function PresentacionSeccion({ tipo, ajustes, onChange, disabled 
 
                 {/* Imágenes */}
                 {conImagenes && (
-                    <div className="grid grid-cols-1 gap-4 border-t border-border pt-4">
+                    <div className="grid grid-cols-1 gap-4 border-t border-zinc-100 pt-4">
                         <Selector
                             etiqueta="Proporción de las imágenes"
                             ayuda={
@@ -172,7 +170,7 @@ export default function PresentacionSeccion({ tipo, ajustes, onChange, disabled 
                                 { valor: "3/4", etiqueta: "Vertical 3:4", ayuda: "900 × 1200 px" },
                             ]}
                         />
-                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <div className="grid grid-cols-1 gap-4">
                             <Selector
                                 etiqueta="Ajuste de la imagen"
                                 valor={texto(ajustes.ajusteImagen)}
@@ -201,7 +199,7 @@ export default function PresentacionSeccion({ tipo, ajustes, onChange, disabled 
 
                 {/* Celular */}
                 {conBloques && (
-                    <div className="grid grid-cols-1 gap-4 border-t border-border pt-4 sm:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-4 border-t border-zinc-100 pt-4">
                         <Selector
                             etiqueta="En celular"
                             valor={texto(ajustes.modoMovil)}
@@ -229,7 +227,7 @@ export default function PresentacionSeccion({ tipo, ajustes, onChange, disabled 
                 )}
 
                 {/* Estilo */}
-                <div className="grid grid-cols-1 gap-4 border-t border-border pt-4 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 border-t border-zinc-100 pt-4">
                     <Selector
                         etiqueta="Fondo"
                         valor={texto(ajustes.fondo)}
@@ -276,7 +274,7 @@ export default function PresentacionSeccion({ tipo, ajustes, onChange, disabled 
                         />
                     )}
                 </div>
-            </CardContent>
-        </Card>
+            </div>
+        </AdminCardWrapper>
     );
 }

@@ -4,7 +4,7 @@
 
 import { revalidateTag } from "next/cache";
 import { verifySession } from "@/src/auth/dal";
-import { CreateSectionDTOSchema, SectionBlock } from "@/src/schemas/section.schema";
+import { CreateSectionDTOSchema, SectionBlock, SectionSettings } from "@/src/schemas/section.schema";
 
 const API_URL = process.env.API_URL;
 
@@ -17,11 +17,7 @@ export interface FormActionState {
         type: string | undefined;
         order: number;
         isActive: boolean;
-        settings: {
-            bodyText: string | undefined;
-            gridColumns: number;
-            showTitle: boolean;
-        };
+        settings: Partial<SectionSettings>;
         blocks: SectionBlock[];
     };
 }
@@ -35,6 +31,8 @@ function parseSectionFormData(formData: FormData) {
         title: block.title?.trim() || undefined,
         subtitle: block.subtitle?.trim() || undefined,
         linkTo: block.linkTo?.trim() === "" ? undefined : block.linkTo?.trim(),
+        imagenMovil: block.imagenMovil?.trim() || undefined,
+        botonTexto: block.botonTexto?.trim() || undefined,
         productId: block.productId === "" ? undefined : block.productId,
     }));
 
@@ -44,9 +42,18 @@ function parseSectionFormData(formData: FormData) {
         order: formData.get("order") ? Number(formData.get("order")) : 0,
         isActive: formData.get("isActive") === "true",
         settings: {
+            // Ajustes de presentación (vacío = valor por defecto)
+            ...(() => {
+                const raw = formData.get("settingsData")?.toString();
+                try {
+                    return raw ? (JSON.parse(raw) as Partial<SectionSettings>) : {};
+                } catch {
+                    return {};
+                }
+            })(),
             bodyText: formData.get("settings.bodyText")?.toString() || undefined,
             gridColumns: formData.get("settings.gridColumns") ? Number(formData.get("settings.gridColumns")) : 4,
-            showTitle: formData.get("settings.showTitle") === "true", // 👈 Extraído del FormData
+            showTitle: formData.get("settings.showTitle") === "true",
         },
         blocks: rawBlocksData,
     };

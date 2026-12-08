@@ -1,7 +1,7 @@
 //File: frontend/app/admin/sections/[id]/edit/page.tsx
 
 import { getSectionById } from "@/src/services/section-service";
-import AdminPageWrapper from "@/components/admin/AdminPageWrapper";
+import { AdminPageContainer } from "@/src/components/admin/layout/admin-page-container";
 import EditSectionClient from "@/components/admin/sections/EditSectionClient";
 import { notFound } from "next/navigation";
 
@@ -20,14 +20,8 @@ export default async function EditSectionPage({ params }: EditPageProps) {
     }
 
     return (
-        <AdminPageWrapper
-            title="Configuración de la Sección"
-          
-            showBackButton={true}
-        >
-            <div className="py-2">
-                <EditSectionClient sectionData={sectionData} />
-            </div>
-        </AdminPageWrapper>
+        <AdminPageContainer maxWidth="default" padding="default" spacing="compact">
+            <EditSectionClient sectionData={sectionData} />
+        </AdminPageContainer>
     );
 }

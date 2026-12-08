@@ -1,46 +1,77 @@
-// File: frontend/src/components/admin/sections/SectionFormUI.tsx
+// File: frontend/components/admin/sections/SectionFormUI.tsx
+//
+// Formulario de secciones de la portada. Orden: tipo → encabezado → contenido
+// (bloques o texto) → presentación → vista previa. Barra fija de guardar abajo,
+// igual que en el formulario de productos.
 
 "use client";
 
 import { useState, ChangeEvent, useEffect, useRef, useCallback } from "react";
+import { useRouter } from "next/navigation";
+import Image from "next/image";
+import {
+    AlertCircle,
+    ArrowDown,
+    ArrowUp,
+    CheckCircle2,
+    Eye,
+    FileText,
+    Image as ImageIcon,
+    LayoutGrid,
+    Loader2,
+    MapPin,
+    Package,
+    Plus,
+    Save,
+    Search,
+    Trash2,
+    X,
+    type LucideIcon,
+} from "lucide-react";
 import {
     SectionResponse,
-    SECTION_TYPE_LABELS,
     SectionType,
     SectionBlock,
+    SectionSettings,
+    MAX_BLOQUES_SECCION,
 } from "@/src/schemas/section.schema";
 import { FormActionState } from "@/actions/section-action";
-import { Plus, Trash2, Save, ArrowLeft, AlertCircle, Info, Search, Loader2, CheckCircle2 } from "lucide-react";
-import Link from "next/link";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-    Dialog,
-    DialogContent,
-    DialogHeader,
-    DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { AdminCardWrapper } from "@/src/components/admin/layout/admin-card-wrapper";
 import { MediaPicker } from "@/src/modules/media";
-import Image from "next/image";
 import { cn } from "@/lib/utils";
+import SectionRenderer, { type ProductoVistaPrevia } from "@/components/home/sections/SectionRenderer";
+import PresentacionSeccion, { type AjustesPresentacion } from "./PresentacionSeccion";
+import EditorTextoSimple from "./EditorTextoSimple";
 
 interface LocalBlockState {
     title: string;
     subtitle: string;
     imageUrl: string;
+    imagenMovil: string;
     linkTo: string;
+    botonTexto: string;
     productId: string;
 }
+
+const BLOQUE_VACIO: LocalBlockState = {
+    title: "", subtitle: "", imageUrl: "", imagenMovil: "", linkTo: "", botonTexto: "", productId: "",
+};
+
+const CLAVES_PRESENTACION = [
+    "subtitulo", "verTodoTexto", "verTodoUrl", "columnasMovil", "modoMovil", "proporcion",
+    "ajusteImagen", "textoPosicion", "espaciado", "fondo", "ancho", "alineacion",
+] as const;
 
 interface ProductSearchResult {
     _id: string;
     nombre: string;
     precio: number;
     imagenes?: string[];
-    slug?: string; // 👈 Añadido para poder armar la URL del producto
+    slug?: string;
 }
 
 interface SectionFormUIProps {
@@ -48,61 +79,56 @@ interface SectionFormUIProps {
     state: FormActionState;
     isPending: boolean;
     initialData?: SectionResponse;
-    titleLabel: string;
-    subtitleLabel: string;
+    /** Se mantienen por compatibilidad con las páginas de crear/editar */
+    titleLabel?: string;
+    subtitleLabel?: string;
 }
 
-const SECTION_TYPE_DESCRIPTIONS: Record<SectionType, string> = {
-    featured_collections: "Bloques de imagen con enlace. Ideal para destacar categorías o campañas visuales.",
-    product_grid: "Cuadrícula de productos vinculados por ID. Requiere al menos un bloque con productId o imagen.",
-    rich_text: "Contenido editorial libre. No utiliza bloques; usa el campo de cuerpo de texto.",
-    image_gallery: "Imágenes de la sección “Ubicación” de la portada, en el orden de los bloques. Reemplaza las fotos fijas de la tienda.",
-};
+const TIPOS: Array<{ valor: SectionType; nombre: string; descripcion: string; icono: LucideIcon }> = [
+    { valor: "featured_collections", nombre: "Imágenes con enlace", descripcion: "Banners o categorías destacadas", icono: ImageIcon },
+    { valor: "product_grid", nombre: "Productos", descripcion: "Productos del catálogo en cuadrícula", icono: LayoutGrid },
+    { valor: "rich_text", nombre: "Texto", descripcion: "Un bloque de texto con formato", icono: FileText },
+    { valor: "image_gallery", nombre: "Fotos de la tienda", descripcion: "Galería de la sección Ubicación", icono: MapPin },
+];
 
-function Required() {
-    return <span className="text-destructive ml-0.5">*</span>;
-}
+const LABEL = "text-xs font-semibold text-zinc-700";
+const INPUT = "h-8 text-xs";
+const TITULO_CARD = "text-xs font-semibold uppercase tracking-wider text-zinc-700";
 
-function Field({
+function Campo({
+    id,
     label,
-    required,
+    requerido,
     error,
-    hint,
+    ayuda,
     children,
 }: {
+    id?: string;
     label: string;
-    required?: boolean;
+    requerido?: boolean;
     error?: string;
-    hint?: string;
+    ayuda?: string;
     children: React.ReactNode;
 }) {
     return (
-        <div className="flex flex-col gap-1.5">
-            <label className="text-sm font-medium text-foreground">
-                {label}{required && <Required />}
-            </label>
+        <div className="space-y-1.5">
+            <Label htmlFor={id} className={LABEL}>
+                {label} {requerido && <span className="text-rose-600">*</span>}
+            </Label>
             {children}
-            {hint && !error && (
-                <p className="text-xs text-muted-foreground">{hint}</p>
-            )}
-            {error && (
-                <p className="flex items-center gap-1 text-xs text-destructive font-medium">
-                    <AlertCircle className="w-3 h-3 shrink-0" />
-                    {error}
+            {error ? (
+                <p className="flex items-center gap-1 text-[11px] font-medium text-rose-600">
+                    <AlertCircle className="h-3 w-3 shrink-0" /> {error}
                 </p>
+            ) : (
+                ayuda && <p className="text-[11px] text-zinc-400">{ayuda}</p>
             )}
         </div>
     );
 }
 
-export default function SectionFormUI({
-    formAction,
-    state,
-    isPending,
-    initialData,
-    titleLabel,
-    subtitleLabel,
-}: SectionFormUIProps) {
+export default function SectionFormUI({ formAction, state, isPending, initialData }: SectionFormUIProps) {
+    const router = useRouter();
     const isEditMode = !!initialData;
     const submitted = state.submitted;
 
@@ -113,64 +139,89 @@ export default function SectionFormUI({
                 title: b.title ?? "",
                 subtitle: b.subtitle ?? "",
                 imageUrl: b.imageUrl ?? "",
+                imagenMovil: b.imagenMovil ?? "",
                 linkTo: b.linkTo ?? "",
-                productId: typeof b.productId === "object" && b.productId
-                    ? b.productId._id
-                    : (b.productId ?? ""),
+                botonTexto: b.botonTexto ?? "",
+                productId: typeof b.productId === "object" && b.productId ? b.productId._id : (b.productId ?? ""),
             })) ?? []
         );
     };
 
+    const settingsOrigen = (submitted?.settings ?? initialData?.settings ?? {}) as Partial<SectionSettings>;
+    const resolverAjustes = (): AjustesPresentacion => {
+        const a: AjustesPresentacion = {};
+        for (const k of CLAVES_PRESENTACION) {
+            const v = settingsOrigen[k];
+            if (v !== undefined && v !== null) (a as Record<string, unknown>)[k] = v;
+        }
+        return a;
+    };
+
     const [blocks, setBlocks] = useState<LocalBlockState[]>(resolveBlocks);
     const [sectionType, setSectionType] = useState<SectionType>(
-        (submitted?.type as SectionType) ?? (initialData?.type as SectionType) ?? "product_grid"
+        (submitted?.type as SectionType) ?? (initialData?.type as SectionType) ?? "featured_collections"
     );
     const [isActive, setIsActive] = useState<boolean>(
-        submitted?.isActive !== undefined
-            ? Boolean(submitted.isActive)
-            : (initialData?.isActive ?? true)
+        submitted?.isActive !== undefined ? Boolean(submitted.isActive) : (initialData?.isActive ?? true)
     );
     const [showTitle, setShowTitle] = useState<boolean>(
         submitted?.settings?.showTitle !== undefined
             ? Boolean(submitted.settings.showTitle)
             : (initialData?.settings?.showTitle ?? true)
     );
+    const [ajustes, setAjustes] = useState<AjustesPresentacion>(resolverAjustes);
+    const [titulo, setTitulo] = useState<string>((submitted?.title as string) ?? initialData?.title ?? "");
+    const [columnas, setColumnas] = useState<number>(Math.min(6, Number(settingsOrigen.gridColumns) || 4));
+    const [cuerpoTexto, setCuerpoTexto] = useState<string>(settingsOrigen.bodyText ?? "");
+    const [orden, setOrden] = useState<number>((submitted?.order as number) ?? initialData?.order ?? 0);
+
+    // Nombre/imagen de los productos (los guardados vienen poblados; los nuevos, de la búsqueda)
+    const [productos, setProductos] = useState<Record<string, ProductoVistaPrevia>>(() => {
+        const mapa: Record<string, ProductoVistaPrevia> = {};
+        (initialData?.blocks ?? []).forEach((b) => {
+            if (b.productId && typeof b.productId === "object") {
+                mapa[b.productId._id] = {
+                    nombre: b.productId.nombre ?? "Producto",
+                    imagen: b.productId.imagenes?.[0],
+                    precio: b.productId.precio ?? undefined,
+                };
+            }
+        });
+        return mapa;
+    });
 
     const errorCountRef = useRef(0);
     const [formKey, setFormKey] = useState(0);
 
-    // ── ESTADOS DEL MODAL DE BÚSQUEDA DE PRODUCTOS ──
+    // Búsqueda de productos
     const [isProductModalOpen, setIsProductModalOpen] = useState(false);
     const [activeBlockIndex, setActiveBlockIndex] = useState<number | null>(null);
     const [searchTerm, setSearchTerm] = useState("");
     const [loadingSearch, setLoadingSearch] = useState(false);
     const [searchResults, setSearchResults] = useState<ProductSearchResult[]>([]);
 
+    // Si el guardado vuelve con errores, se restaura lo que el usuario había escrito
     useEffect(() => {
         if (state.fields && !state.ok) {
             errorCountRef.current += 1;
             setFormKey(errorCountRef.current);
             setBlocks(resolveBlocks());
-            setSectionType(
-                (submitted?.type as SectionType) ??
-                (initialData?.type as SectionType) ??
-                "product_grid"
-            );
-            setIsActive(
-                submitted?.isActive !== undefined
-                    ? Boolean(submitted.isActive)
-                    : (initialData?.isActive ?? true)
-            );
+            setSectionType((submitted?.type as SectionType) ?? (initialData?.type as SectionType) ?? "featured_collections");
+            setIsActive(submitted?.isActive !== undefined ? Boolean(submitted.isActive) : (initialData?.isActive ?? true));
             setShowTitle(
                 submitted?.settings?.showTitle !== undefined
                     ? Boolean(submitted.settings.showTitle)
                     : (initialData?.settings?.showTitle ?? true)
             );
+            setAjustes(resolverAjustes());
+            setTitulo((submitted?.title as string) ?? initialData?.title ?? "");
+            setColumnas(Math.min(6, Number(settingsOrigen.gridColumns) || 4));
+            setCuerpoTexto(settingsOrigen.bodyText ?? "");
+            setOrden((submitted?.order as number) ?? initialData?.order ?? 0);
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [state]);
 
-    // ── LÓGICA DE BÚSQUEDA DE PRODUCTOS ──
     const handleSearch = useCallback(async (query: string) => {
         if (query.trim().length < 2) {
             setSearchResults([]);
@@ -180,9 +231,8 @@ export default function SectionFormUI({
         try {
             const res = await fetch(`/api/products/search?q=${encodeURIComponent(query)}`);
             const data = await res.json();
-            setSearchResults(Array.isArray(data) ? data : (data.products || []));
-        } catch (error) {
-            console.error("Error searching products:", error);
+            setSearchResults(Array.isArray(data) ? data : data.products || []);
+        } catch {
             setSearchResults([]);
         } finally {
             setLoadingSearch(false);
@@ -205,15 +255,16 @@ export default function SectionFormUI({
 
     const handleSelectProduct = (product: ProductSearchResult) => {
         if (activeBlockIndex !== null) {
+            setProductos((prev) => ({
+                ...prev,
+                [product._id]: { nombre: product.nombre, imagen: product.imagenes?.[0], precio: product.precio },
+            }));
             setBlocks((prev) => {
                 const updated = [...prev];
-                // 👈 Armamos automáticamente el linkTo basado en el slug del producto
-                const productUrl = product.slug ? `/productos/${product.slug}` : updated[activeBlockIndex].linkTo;
-                
                 updated[activeBlockIndex] = {
                     ...updated[activeBlockIndex],
                     productId: product._id,
-                    linkTo: productUrl // Asignamos el destino automáticamente
+                    linkTo: product.slug ? `/productos/${product.slug}` : updated[activeBlockIndex].linkTo,
                 };
                 return updated;
             });
@@ -221,569 +272,495 @@ export default function SectionFormUI({
         setIsProductModalOpen(false);
     };
 
-    // ── GESTIÓN DE BLOQUES ──
-    const handleAddBlock = () => {
-        if (blocks.length >= 8) return;
-        setBlocks((prev) => [...prev, { title: "", subtitle: "", imageUrl: "", linkTo: "", productId: "" }]);
+    const agregarBloque = () => {
+        if (blocks.length >= MAX_BLOQUES_SECCION) return;
+        setBlocks((prev) => [...prev, { ...BLOQUE_VACIO }]);
     };
 
-    const handleRemoveBlock = (i: number) => {
-        setBlocks((prev) => prev.filter((_, idx) => idx !== i));
+    /** Productos: agrega el bloque y abre directamente el buscador */
+    const agregarProducto = () => {
+        if (blocks.length >= MAX_BLOQUES_SECCION) return;
+        setBlocks((prev) => [...prev, { ...BLOQUE_VACIO }]);
+        openProductSearch(blocks.length);
     };
 
-    const handleBlockChange = (i: number, field: keyof LocalBlockState, value: string) => {
+    const quitarBloque = (i: number) => setBlocks((prev) => prev.filter((_, idx) => idx !== i));
+
+    const moverBloque = (i: number, delta: -1 | 1) =>
+        setBlocks((prev) => {
+            const j = i + delta;
+            if (j < 0 || j >= prev.length) return prev;
+            const copia = [...prev];
+            [copia[i], copia[j]] = [copia[j], copia[i]];
+            return copia;
+        });
+
+    const cambiarBloque = (i: number, field: keyof LocalBlockState, value: string) =>
         setBlocks((prev) => {
             const updated = [...prev];
             updated[i] = { ...updated[i], [field]: value };
             return updated;
         });
-    };
-
-    const resolvedTitle = (submitted?.title as string) ?? initialData?.title ?? "";
-    const resolvedGridColumns = (submitted?.settings as { gridColumns?: number } | undefined)?.gridColumns
-        ?? initialData?.settings?.gridColumns ?? 4;
-    const resolvedBodyText = (submitted?.settings as { bodyText?: string } | undefined)?.bodyText
-        ?? initialData?.settings?.bodyText ?? "";
-    const resolvedOrder = (submitted?.order as number) ?? initialData?.order ?? 0;
 
     const hasErrors = state.fields && Object.keys(state.fields).length > 0;
-    const isMaxBlocksReached = blocks.length >= 8;
+    const isMaxBlocksReached = blocks.length >= MAX_BLOQUES_SECCION;
+    const conBloques = sectionType !== "rich_text";
+    const esProductos = sectionType === "product_grid";
 
+    const seccionPreview = {
+        title: titulo,
+        type: sectionType,
+        settings: { ...ajustes, gridColumns: columnas, showTitle, bodyText: cuerpoTexto } as SectionSettings,
+        blocks: blocks.map((b) => ({
+            ...b,
+            productId: b.productId || undefined,
+            imagenMovil: b.imagenMovil || undefined,
+            botonTexto: b.botonTexto || undefined,
+        })) as SectionBlock[],
+    };
 
     return (
         <>
-            <form
-                key={formKey}
-                action={formAction}
-                className="space-y-5 max-w-5xl mx-auto text-foreground"
-            >
+            <form key={formKey} action={formAction} noValidate className="w-full space-y-3 pb-20">
                 <input type="hidden" name="blocksData" value={JSON.stringify(blocks)} />
                 <input type="hidden" name="isActive" value={String(isActive)} />
                 <input type="hidden" name="settings.showTitle" value={String(showTitle)} />
+                <input type="hidden" name="settingsData" value={JSON.stringify(ajustes)} />
+                <input type="hidden" name="settings.gridColumns" value={columnas} />
+                <input type="hidden" name="settings.bodyText" value={cuerpoTexto} />
+                <input type="hidden" name="type" value={sectionType} />
+                <input type="hidden" name="order" value={orden} />
 
-                {/* ── Banner de errores globales ── */}
                 {hasErrors && (
-                    <div className="flex items-start gap-3 bg-destructive/10 border border-destructive/30 rounded-lg px-4 py-3">
-                        <AlertCircle className="w-4 h-4 text-destructive mt-0.5 shrink-0" />
+                    <div className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3">
+                        <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
                         <div>
-                            <p className="text-sm font-semibold text-destructive">
-                                {state.error ?? "Hay campos con errores"}
-                            </p>
-                            <p className="text-xs text-destructive/80 mt-0.5">
-                                Revisa los campos marcados a continuación y vuelve a intentarlo.
-                            </p>
+                            <p className="text-xs font-semibold text-rose-700">{state.error ?? "Hay campos con errores"}</p>
+                            {state.fields?.blocks && <p className="mt-0.5 text-[11px] text-rose-600">{state.fields.blocks}</p>}
                         </div>
                     </div>
                 )}
 
-                {/* ── Barra superior de acciones ── */}
-                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-muted/20 p-4 rounded-xl border border-border">
-                    <div className="flex items-center gap-3">
-                        <Button
-                            asChild
-                            variant="outline"
-                            size="icon"
-                            className="h-9 w-9 bg-background hover:bg-muted/40"
-                        >
-                            <Link href="/admin/sections">
-                                <ArrowLeft className="w-4 h-4" />
-                            </Link>
-                        </Button>
-                        <div>
-                            <h2 className="text-base font-bold text-foreground">{titleLabel}</h2>
-                            {subtitleLabel.trim() && (
-                                <p className="text-xs text-muted-foreground">{subtitleLabel}</p>
-                            )}
-                        </div>
-                    </div>
-                    <Button
-                        type="submit"
-                        disabled={isPending}
-                        className="flex items-center gap-2 font-semibold"
-                    >
-                        <Save className="w-4 h-4" />
-                        {isPending ? "Procesando..." : isEditMode ? "Guardar Cambios" : "Crear Sección"}
-                    </Button>
-                </div>
-
-                {/* ── Layout principal ── */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-
-                    {/* Columna principal */}
-                    <div className="md:col-span-2 space-y-5">
-
-                        {/* Card: Identificación */}
-                        <Card className="rounded-xl border-border shadow-none">
-                            <CardHeader className="py-4 border-b border-border mb-4">
-                                <CardTitle className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                                    Identificación
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent className="space-y-4">
-                                <Field
-                                    label="Título Interno / Administrativo"
-                                    required
-                                    error={state.fields?.title}
-                                    hint="Obligatorio para el sistema. Puedes ocultarlo visualmente a los clientes con el control de abajo."
-                                >
-                                    <Input
-                                        name="title"
-                                        defaultValue={resolvedTitle}
-                                        disabled={isPending}
-                                        placeholder="Ej: Categorías populares — Verano 2025"
-                                        className={`h-10 text-sm bg-background/50 rounded-sm focus-visible:ring-1 focus-visible:ring-primary ${state.fields?.title ? "border-destructive/60 focus-visible:ring-destructive" : "border-border/40"}`}
-                                    />
-                                </Field>
-
-                                {/* Control de visibilidad del título */}
-                                <div className="flex items-center justify-between rounded-lg px-3.5 py-3 border border-border bg-muted/10">
-                                    <div className="space-y-0.5">
-                                        <p className="text-sm font-semibold text-foreground">
-                                            Mostrar Título en la Tienda
-                                        </p>
-                                        <p className="text-xs text-muted-foreground">
-                                            {showTitle
-                                                ? "El título será visible como encabezado en la página principal."
-                                                : "El título será invisible para los clientes."}
-                                        </p>
-                                    </div>
-                                    <Switch
-                                        checked={showTitle}
-                                        onCheckedChange={setShowTitle}
-                                        disabled={isPending}
-                                    />
-                                </div>
-
-                                <div className="flex items-start gap-2.5 bg-muted/30 border border-border rounded-lg px-3.5 py-3">
-                                    <Info className="w-3.5 h-3.5 text-muted-foreground mt-0.5 shrink-0" />
-                                    <div className="text-xs text-muted-foreground leading-relaxed">
-                                        {isEditMode
-                                            ? <p>El slug <span className="font-mono font-semibold text-foreground">{initialData?.slug}</span> es inmutable tras la creación.</p>
-                                            : <p>El slug identificador se genera automáticamente en el servidor desde el título (kebab-case).</p>
-                                        }
-                                    </div>
-                                </div>
-                            </CardContent>
-                        </Card>
-
-                        {/* Card: Configuración estructural */}
-                        <Card className="rounded-xl border-border shadow-none">
-                            <CardHeader className="py-4 border-b border-border mb-4">
-                                <CardTitle className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                                    Configuración Estructural
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent className="space-y-4">
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                    <Field
-                                        label="Tipo de Sección"
-                                        required
-                                        error={state.fields?.type}
-                                        hint={SECTION_TYPE_DESCRIPTIONS[sectionType]}
-                                    >
-                                        {isEditMode && (
-                                            <input type="hidden" name="type" value={sectionType} />
-                                        )}
-                                        <select
-                                            name={isEditMode ? undefined : "type"}
-                                            value={sectionType}
-                                            onChange={(e: ChangeEvent<HTMLSelectElement>) =>
-                                                setSectionType(e.target.value as SectionType)
-                                            }
-                                            disabled={isEditMode || isPending}
-                                            className="w-full bg-background border border-input rounded-sm h-10 px-3 text-sm focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-60 transition-colors"
+                <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-12">
+                    {/* ── Columna principal ── */}
+                    <div className="space-y-3 lg:col-span-8">
+                        {/* 1. Tipo */}
+                        <AdminCardWrapper padding="default">
+                            <div className="mb-3 flex items-center justify-between border-b border-zinc-100 pb-3">
+                                <h3 className={TITULO_CARD}>Tipo de sección</h3>
+                                {isEditMode && <span className="text-[11px] text-zinc-400">No se puede cambiar después de crearla</span>}
+                            </div>
+                            <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+                                {TIPOS.map(({ valor, nombre, descripcion, icono: Icono }) => {
+                                    const activo = sectionType === valor;
+                                    const bloqueado = isEditMode && !activo;
+                                    return (
+                                        <button
+                                            key={valor}
+                                            type="button"
+                                            disabled={isPending || bloqueado}
+                                            onClick={() => setSectionType(valor)}
+                                            className={cn(
+                                                "flex flex-col items-start gap-1.5 rounded-lg border p-3 text-left transition-all",
+                                                activo ? "border-zinc-900 bg-zinc-900 text-white" : "border-zinc-200 bg-white hover:border-zinc-400",
+                                                bloqueado && "cursor-not-allowed opacity-40 hover:border-zinc-200"
+                                            )}
                                         >
-                                            {Object.entries(SECTION_TYPE_LABELS).map(([value, label]) => (
-                                                <option key={value} value={value}>{label}</option>
-                                            ))}
-                                        </select>
-                                    </Field>
-
-                                    {sectionType !== "rich_text" && (
-                                        <Field
-                                            label="Columnas en Grilla"
-                                            error={state.fields?.["settings.gridColumns"]}
-                                            hint="Columnas visibles en pantallas de escritorio (1–8)."
-                                        >
-                                            <Input
-                                                type="number"
-                                                name="settings.gridColumns"
-                                                defaultValue={resolvedGridColumns}
-                                                disabled={isPending}
-                                                min={1}
-                                                max={8}
-                                                className="h-10 text-sm bg-background/50 border-border/40 rounded-sm"
-                                            />
-                                        </Field>
-                                    )}
-                                </div>
-
-                                {sectionType === "rich_text" && (
-                                    <Field
-                                        label="Cuerpo de Texto"
-                                        required
-                                        error={state.fields?.["settings.bodyText"]}
-                                        hint="Acepta texto plano o HTML. Se renderizará directamente en la tienda."
-                                    >
-                                        <Textarea
-                                            name="settings.bodyText"
-                                            defaultValue={resolvedBodyText}
-                                            disabled={isPending}
-                                            rows={6}
-                                            placeholder="<p>Contenido editorial o HTML...</p>"
-                                            className={`text-sm bg-background/50 border-border/40 rounded-sm font-mono ${state.fields?.["settings.bodyText"] ? "border-destructive/60 focus-visible:ring-destructive" : ""}`}
-                                        />
-                                    </Field>
-                                )}
-                            </CardContent>
-                        </Card>
-                    </div>
-
-                    {/* Columna lateral */}
-                    <div className="space-y-5">
-
-                        {/* Card: Publicación */}
-                        <Card className="rounded-xl border-border shadow-none">
-                            <CardHeader className="py-4 border-b border-border mb-4">
-                                <CardTitle className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                                    Publicación
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent className="space-y-4">
-                                <div className="flex items-center justify-between rounded-lg px-3.5 py-3 border border-border bg-muted/10">
-                                    <div className="space-y-0.5">
-                                        <p className="text-sm font-semibold text-foreground">
-                                            {isActive ? "Activa (Visible)" : "Oculta al público"}
-                                        </p>
-                                        <p className="text-xs text-muted-foreground">
-                                            {isActive ? "Se muestra en la tienda" : "No aparece"}
-                                        </p>
-                                    </div>
-                                    <Switch
-                                        checked={isActive}
-                                        onCheckedChange={setIsActive}
-                                        disabled={isPending}
-                                    />
-                                </div>
-
-                                <Field
-                                    label="Orden de Prioridad"
-                                    error={state.fields?.order}
-                                    hint="Menor número = aparece primero. Usa 0 por defecto."
-                                >
-                                    <Input
-                                        type="number"
-                                        name="order"
-                                        defaultValue={resolvedOrder}
-                                        disabled={isPending}
-                                        min={0}
-                                        className="h-10 text-sm bg-background/50 border-border/40 rounded-sm"
-                                    />
-                                </Field>
-                            </CardContent>
-                        </Card>
-
-                        {/* Card: Resumen */}
-                        {isEditMode && initialData && (
-                            <Card className="rounded-xl border-border bg-background shadow-none">
-                                <CardHeader className="py-4 border-b border-border mb-3">
-                                    <CardTitle className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                                        Resumen
-                                    </CardTitle>
-                                </CardHeader>
-                                <CardContent className="space-y-2 text-xs">
-                                    <div className="flex justify-between">
-                                        <span className="text-muted-foreground">Slug</span>
-                                        <span className="font-mono text-foreground truncate max-w-[150px]">{initialData.slug}</span>
-                                    </div>
-                                    <div className="flex justify-between">
-                                        <span className="text-muted-foreground">Bloques</span>
-                                        <span className="font-semibold text-foreground">{blocks.length} / 8</span>
-                                    </div>
-                                    {initialData.updatedAt && (
-                                        <div className="flex justify-between">
-                                            <span className="text-muted-foreground">Actualizado</span>
-                                            <span className="text-foreground">
-                                                {new Date(initialData.updatedAt).toLocaleDateString("es-PE", {
-                                                    day: "2-digit", month: "short", year: "numeric"
-                                                })}
+                                            <Icono className={cn("h-4 w-4", activo ? "text-white" : "text-zinc-500")} />
+                                            <span className="text-xs font-semibold">{nombre}</span>
+                                            <span className={cn("text-[11px] leading-snug", activo ? "text-white/70" : "text-zinc-400")}>
+                                                {descripcion}
                                             </span>
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        </AdminCardWrapper>
+
+                        {/* 2. Encabezado */}
+                        <AdminCardWrapper padding="default">
+                            <h3 className={cn(TITULO_CARD, "mb-3 border-b border-zinc-100 pb-3")}>Encabezado</h3>
+                            <div className="space-y-3">
+                                <Campo id="title" label="Título" requerido error={state.fields?.title}>
+                                    <Input
+                                        id="title"
+                                        name="title"
+                                        value={titulo}
+                                        onChange={(e) => setTitulo(e.target.value)}
+                                        disabled={isPending}
+                                        placeholder="Ej.: Lo nuevo de iPhone"
+                                        className={cn(INPUT, state.fields?.title && "border-rose-300")}
+                                    />
+                                </Campo>
+                                <label className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-zinc-200 bg-zinc-50/50 px-3 py-2.5">
+                                    <span>
+                                        <span className="block text-xs font-semibold text-zinc-800">Mostrar el título en la tienda</span>
+                                        <span className="block text-[11px] text-zinc-500">
+                                            {showTitle ? "Se ve como encabezado de la sección." : "Solo se usa para identificarla en el panel."}
+                                        </span>
+                                    </span>
+                                    <Switch checked={showTitle} onCheckedChange={setShowTitle} disabled={isPending} />
+                                </label>
+                            </div>
+                        </AdminCardWrapper>
+
+                        {/* 3. Contenido */}
+                        {sectionType === "rich_text" ? (
+                            <AdminCardWrapper padding="default">
+                                <h3 className={cn(TITULO_CARD, "mb-3 border-b border-zinc-100 pb-3")}>Texto</h3>
+                                <Campo
+                                    label="Contenido"
+                                    requerido
+                                    error={state.fields?.["settings.bodyText"]}
+                                    ayuda="Selecciona una parte del texto y usa los botones para darle formato."
+                                >
+                                    <EditorTextoSimple valor={cuerpoTexto} onChange={setCuerpoTexto} disabled={isPending} />
+                                </Campo>
+                            </AdminCardWrapper>
+                        ) : (
+                            <AdminCardWrapper padding="default">
+                                <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-zinc-100 pb-3">
+                                    <div>
+                                        <h3 className={TITULO_CARD}>
+                                            {esProductos ? "Productos" : "Imágenes"}{" "}
+                                            <span className="font-normal normal-case tracking-normal text-zinc-400">
+                                                ({blocks.length}/{MAX_BLOQUES_SECCION})
+                                            </span>
+                                        </h3>
+                                        {!esProductos && (
+                                            <p className="mt-0.5 text-[11px] text-zinc-400">
+                                                Usa imágenes con la proporción elegida en &quot;Presentación&quot;.
+                                            </p>
+                                        )}
+                                    </div>
+                                    <div className="flex gap-1.5">
+                                        <button
+                                            type="button"
+                                            onClick={esProductos ? agregarProducto : agregarBloque}
+                                            disabled={isMaxBlocksReached || isPending}
+                                            className="inline-flex items-center gap-1 rounded-lg bg-zinc-900 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-zinc-800 disabled:opacity-40"
+                                        >
+                                            <Plus className="h-3.5 w-3.5" /> {esProductos ? "Producto" : "Agregar imagen"}
+                                        </button>
+                                    </div>
+                                </div>
+
+                                {blocks.length === 0 ? (
+                                    <button
+                                        type="button"
+                                        onClick={esProductos ? agregarProducto : agregarBloque}
+                                        disabled={isPending}
+                                        className="flex w-full flex-col items-center gap-1.5 rounded-lg border border-dashed border-zinc-200 bg-zinc-50/50 p-8 text-center hover:bg-zinc-50"
+                                    >
+                                        {esProductos ? <Package className="h-6 w-6 text-zinc-400" /> : <ImageIcon className="h-6 w-6 text-zinc-400" />}
+                                        <span className="text-xs font-medium text-zinc-600">
+                                            {esProductos ? "Agrega el primer producto" : "Agrega la primera imagen"}
+                                        </span>
+                                    </button>
+                                ) : (
+                                    <ul className="space-y-2">
+                                        {blocks.map((block, index) => {
+                                            const error = state.fields?.[`blocks.${index}`];
+                                            const producto = block.productId ? productos[block.productId] : undefined;
+                                            // En "Productos", un bloque sin imagen se trata como producto (por elegir)
+                                            const esBloqueProducto = esProductos && (Boolean(block.productId) || !block.imageUrl);
+                                            return (
+                                                <li
+                                                    key={index}
+                                                    className={cn(
+                                                        "rounded-lg border bg-white p-3",
+                                                        error ? "border-rose-300 bg-rose-50/30" : "border-zinc-200"
+                                                    )}
+                                                >
+                                                    <div className="mb-2.5 flex items-center justify-between">
+                                                        <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                                                            {index + 1}. {esBloqueProducto ? "Producto" : esProductos ? "Banner" : "Imagen"}
+                                                        </span>
+                                                        <div className="flex items-center">
+                                                            <button type="button" title="Subir" disabled={isPending || index === 0} onClick={() => moverBloque(index, -1)} className="rounded p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-900 disabled:opacity-30">
+                                                                <ArrowUp className="h-3.5 w-3.5" />
+                                                            </button>
+                                                            <button type="button" title="Bajar" disabled={isPending || index === blocks.length - 1} onClick={() => moverBloque(index, 1)} className="rounded p-1 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-900 disabled:opacity-30">
+                                                                <ArrowDown className="h-3.5 w-3.5" />
+                                                            </button>
+                                                            <button type="button" title="Quitar" disabled={isPending} onClick={() => quitarBloque(index)} className="rounded p-1 text-zinc-400 hover:bg-rose-50 hover:text-rose-600">
+                                                                <Trash2 className="h-3.5 w-3.5" />
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                    {error && <p className="mb-2 text-[11px] font-medium text-rose-600">{error}</p>}
+
+                                                    {esBloqueProducto ? (
+                                                        <div className="flex items-center gap-3">
+                                                            <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-lg border border-zinc-200 bg-zinc-50">
+                                                                {producto?.imagen && <Image src={producto.imagen} alt="" fill className="object-contain p-1" unoptimized />}
+                                                            </div>
+                                                            <div className="min-w-0 flex-1">
+                                                                {block.productId ? (
+                                                                    <>
+                                                                        <p className="truncate text-xs font-semibold text-zinc-900">{producto?.nombre ?? "Producto seleccionado"}</p>
+                                                                        {producto?.precio !== undefined && <p className="text-[11px] text-zinc-500">S/ {producto.precio.toFixed(2)}</p>}
+                                                                    </>
+                                                                ) : (
+                                                                    <p className="text-xs text-zinc-400">Ningún producto elegido</p>
+                                                                )}
+                                                            </div>
+                                                            <div className="flex shrink-0 flex-col items-end gap-1">
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => openProductSearch(index)}
+                                                                    disabled={isPending}
+                                                                    className="inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
+                                                                >
+                                                                    <Search className="h-3.5 w-3.5" /> {block.productId ? "Cambiar" : "Elegir producto"}
+                                                                </button>
+                                                                {!block.productId && (
+                                                                    <MediaPicker
+                                                                        kind="image"
+                                                                        folder="sections"
+                                                                        max={1}
+                                                                        value={[]}
+                                                                        onChange={(urls) => cambiarBloque(index, "imageUrl", urls[0] ?? "")}
+                                                                        title="Banner"
+                                                                        trigger={
+                                                                            <button type="button" className="text-[11px] text-zinc-500 underline-offset-2 hover:text-zinc-900 hover:underline">
+                                                                                o usar un banner
+                                                                            </button>
+                                                                        }
+                                                                    />
+                                                                )}
+                                                            </div>
+                                                        </div>
+                                                    ) : (
+                                                        <div className="grid grid-cols-1 gap-3 md:grid-cols-[180px_1fr]">
+                                                            <div className="space-y-1.5">
+                                                                <MediaPicker
+                                                                    kind="image"
+                                                                    folder="sections"
+                                                                    max={1}
+                                                                    value={block.imageUrl ? [block.imageUrl] : []}
+                                                                    onChange={(urls) => cambiarBloque(index, "imageUrl", urls[0] ?? "")}
+                                                                    title="Imagen"
+                                                                    trigger={
+                                                                        <button type="button" className="group relative flex aspect-[16/9] w-full items-center justify-center overflow-hidden rounded-lg border border-dashed border-zinc-300 bg-zinc-50 hover:border-zinc-500">
+                                                                            {block.imageUrl ? (
+                                                                                <Image src={block.imageUrl} alt="" fill className="object-cover" unoptimized />
+                                                                            ) : (
+                                                                                <span className="flex flex-col items-center gap-1 text-[11px] font-medium text-zinc-500">
+                                                                                    <ImageIcon className="h-5 w-5" /> Elegir imagen
+                                                                                </span>
+                                                                            )}
+                                                                            {block.imageUrl && (
+                                                                                <span className="absolute inset-x-0 bottom-0 bg-black/60 py-1 text-center text-[10px] font-medium text-white opacity-0 transition-opacity group-hover:opacity-100">
+                                                                                    Cambiar
+                                                                                </span>
+                                                                            )}
+                                                                        </button>
+                                                                    }
+                                                                />
+                                                                <div className="flex items-center justify-between gap-1">
+                                                                    <MediaPicker
+                                                                        kind="image"
+                                                                        folder="sections"
+                                                                        max={1}
+                                                                        value={block.imagenMovil ? [block.imagenMovil] : []}
+                                                                        onChange={(urls) => cambiarBloque(index, "imagenMovil", urls[0] ?? "")}
+                                                                        title="Imagen para celular"
+                                                                        trigger={
+                                                                            <button type="button" className="text-[11px] font-medium text-zinc-500 underline-offset-2 hover:text-zinc-900 hover:underline">
+                                                                                {block.imagenMovil ? "✓ Imagen de celular" : "+ Imagen para celular"}
+                                                                            </button>
+                                                                        }
+                                                                    />
+                                                                    {block.imagenMovil && (
+                                                                        <button type="button" title="Quitar imagen de celular" onClick={() => cambiarBloque(index, "imagenMovil", "")} className="rounded p-0.5 text-zinc-400 hover:text-rose-600">
+                                                                            <X className="h-3 w-3" />
+                                                                        </button>
+                                                                    )}
+                                                                </div>
+                                                            </div>
+
+                                                            <div className="grid grid-cols-1 content-start gap-2 sm:grid-cols-2">
+                                                                <Input value={block.title} disabled={isPending} onChange={(e: ChangeEvent<HTMLInputElement>) => cambiarBloque(index, "title", e.target.value)} placeholder="Título (opcional)" className={INPUT} />
+                                                                <Input value={block.subtitle} disabled={isPending} onChange={(e: ChangeEvent<HTMLInputElement>) => cambiarBloque(index, "subtitle", e.target.value)} placeholder="Texto corto (opcional)" className={INPUT} />
+                                                                <Input value={block.linkTo} disabled={isPending} onChange={(e: ChangeEvent<HTMLInputElement>) => cambiarBloque(index, "linkTo", e.target.value)} placeholder="Enlace al hacer clic — /catalogo/iphone" className={INPUT} />
+                                                                <Input value={block.botonTexto} disabled={isPending} maxLength={40} onChange={(e: ChangeEvent<HTMLInputElement>) => cambiarBloque(index, "botonTexto", e.target.value)} placeholder="Botón (opcional) — Comprar ahora" className={INPUT} />
+                                                            </div>
+                                                        </div>
+                                                    )}
+                                                </li>
+                                            );
+                                        })}
+                                    </ul>
+                                )}
+
+                                {sectionType !== "image_gallery" && blocks.length > 0 && (
+                                    <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-zinc-100 pt-3">
+                                        <span className={LABEL}>Por fila en computadora</span>
+                                        <div className="flex gap-1">
+                                            {[1, 2, 3, 4, 5, 6].map((n) => (
+                                                <button
+                                                    key={n}
+                                                    type="button"
+                                                    disabled={isPending}
+                                                    onClick={() => setColumnas(n)}
+                                                    className={cn(
+                                                        "h-7 w-7 rounded-md border text-xs font-semibold transition-colors",
+                                                        columnas === n ? "border-zinc-900 bg-zinc-900 text-white" : "border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50"
+                                                    )}
+                                                >
+                                                    {n}
+                                                </button>
+                                            ))}
                                         </div>
+                                    </div>
+                                )}
+                            </AdminCardWrapper>
+                        )}
+
+                        {/* Vista previa */}
+                        {sectionType !== "image_gallery" && (
+                            <AdminCardWrapper padding="none">
+                                <div className="flex items-center justify-between border-b border-zinc-100 px-5 py-3">
+                                    <h3 className={cn(TITULO_CARD, "flex items-center gap-1.5")}>
+                                        <Eye className="h-3.5 w-3.5" /> Vista previa
+                                    </h3>
+                                    <span className="text-[11px] text-zinc-400">Así se verá en la portada (computadora)</span>
+                                </div>
+                                <div className="bg-white">
+                                    {conBloques && blocks.length === 0 ? (
+                                        <p className="p-8 text-center text-xs text-zinc-400">Agrega contenido para ver la vista previa.</p>
+                                    ) : (
+                                        <SectionRenderer section={seccionPreview} productosPreview={productos} />
                                     )}
-                                </CardContent>
-                            </Card>
+                                </div>
+                            </AdminCardWrapper>
                         )}
                     </div>
+
+                    {/* ── Columna lateral ── */}
+                    <div className="space-y-3 lg:sticky lg:top-4 lg:col-span-4">
+                        <AdminCardWrapper padding="default">
+                            <h3 className={cn(TITULO_CARD, "mb-3 border-b border-zinc-100 pb-3")}>Publicación</h3>
+                            <div className="space-y-3">
+                                <label className="flex cursor-pointer items-center justify-between gap-3">
+                                    <span>
+                                        <span className="block text-xs font-semibold text-zinc-800">{isActive ? "Visible en la tienda" : "Oculta"}</span>
+                                        <span className="block text-[11px] text-zinc-500">
+                                            {isActive ? "Los clientes la ven en la portada." : "Solo la ves tú en el panel."}
+                                        </span>
+                                    </span>
+                                    <Switch checked={isActive} onCheckedChange={setIsActive} disabled={isPending} />
+                                </label>
+                                <Campo id="order" label="Posición en la portada" error={state.fields?.order} ayuda="Menor número = más arriba.">
+                                    <Input
+                                        id="order"
+                                        type="number"
+                                        min={0}
+                                        value={orden}
+                                        onChange={(e) => setOrden(Math.max(0, Number(e.target.value) || 0))}
+                                        disabled={isPending}
+                                        className={cn(INPUT, "w-24")}
+                                    />
+                                </Campo>
+                            </div>
+                        </AdminCardWrapper>
+
+                        <PresentacionSeccion
+                            tipo={sectionType}
+                            ajustes={ajustes}
+                            onChange={(cambios) => setAjustes((prev) => ({ ...prev, ...cambios }))}
+                            disabled={isPending}
+                        />
+                    </div>
                 </div>
 
-                {/* ── Bloques de contenido ── */}
-                {sectionType !== "rich_text" && (
-                    <Card className="rounded-xl border-border shadow-none">
-                        <CardHeader className="py-4 border-b border-border mb-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 space-y-0">
-                            <div className="space-y-1">
-                                <CardTitle className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                                    Bloques de Contenido
-                                </CardTitle>
-                                {/* 👈 Nueva indicación de tamaño añadida aquí */}
-                                <p className="text-xs text-muted-foreground/80">
-                                    Tamaño recomendado si usas una imagen completa de extremo a extremo: <strong>2700px de ancho x 900px de altura</strong>.
-                                </p>
-                            </div>
-                            <Button
+                {/* ── Barra fija de acciones (igual que productos) ── */}
+                <div className="fixed inset-x-0 bottom-0 z-40 border-t border-indigo-100 bg-gradient-to-r from-white via-indigo-50/20 to-white px-4 py-2.5 shadow-[0_-4px_16px_rgba(0,0,0,0.04)] backdrop-blur-md">
+                    <div className="mx-auto flex w-full max-w-[1600px] items-center justify-between gap-3">
+                        <span className="hidden truncate text-xs font-medium text-slate-600 sm:block">
+                            {isEditMode ? `Editando: ${initialData?.title}` : "Nueva sección"}
+                        </span>
+                        <div className="ml-auto flex items-center gap-2.5">
+                            <button
                                 type="button"
-                                variant="secondary"
-                                size="sm"
-                                disabled={isMaxBlocksReached || isPending}
-                                onClick={handleAddBlock}
-                                className="flex items-center gap-1.5 border border-border text-xs h-8 rounded-sm font-semibold bg-muted/40 hover:bg-muted/80 disabled:opacity-40"
+                                onClick={() => router.push("/admin/sections")}
+                                disabled={isPending}
+                                className="inline-flex cursor-pointer items-center justify-center rounded-lg border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-medium text-slate-700 transition-all hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-50"
                             >
-                                <Plus className="w-3.5 h-3.5" />
-                                Añadir bloque
-                            </Button>
-                        </CardHeader>
-                        <CardContent className="space-y-4">
-                            {state.fields?.blocks && (
-                                <p className="flex items-center gap-1 text-xs text-destructive font-medium bg-destructive/5 p-2 rounded border border-destructive/20">
-                                    <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                                    {state.fields.blocks}
-                                </p>
-                            )}
-
-                            {isMaxBlocksReached && (
-                                <div className="flex items-center gap-2 bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400 p-3 rounded-lg text-xs font-medium">
-                                    <Info className="w-4 h-4 shrink-0" />
-                                    Se ha alcanzado el límite máximo de 8 bloques de contenido configurables por sección.
-                                </div>
-                            )}
-
-                            {blocks.length === 0 ? (
-                                <div className="flex flex-col items-center justify-center py-10 gap-2 border border-dashed border-border rounded-lg">
-                                    <p className="text-xs font-medium text-muted-foreground/60">
-                                        Sin bloques aún.
-                                    </p>
-                                    <Button
-                                        type="button"
-                                        variant="link"
-                                        disabled={isPending}
-                                        onClick={handleAddBlock}
-                                        className="text-xs text-primary underline underline-offset-2 hover:no-underline h-auto p-0"
-                                    >
-                                        Añadir el primer bloque
-                                    </Button>
-                                </div>
-                            ) : (
-                                <div className="space-y-3">
-                                    {blocks.map((block, index) => {
-                                        const blockError = state.fields?.[`blocks.${index}`];
-
-                                        return (
-                                            <div
-                                                key={index}
-                                                className={`border rounded-lg p-4 bg-muted/10 hover:bg-muted/20 transition-colors ${blockError ? "border-destructive/40 bg-destructive/5" : "border-border"
-                                                    }`}
-                                            >
-                                                {/* Cabecera del bloque */}
-                                                <div className="flex items-center justify-between mb-3 border-b border-border/40 pb-2">
-                                                    <div className="flex items-center gap-2">
-                                                        <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
-                                                            Bloque #{index + 1}
-                                                        </span>
-                                                        {blockError && (
-                                                            <span className="flex items-center gap-1 text-[11px] text-destructive font-medium">
-                                                                <AlertCircle className="w-3 h-3" /> {blockError}
-                                                            </span>
-                                                        )}
-                                                    </div>
-                                                    <Button
-                                                        type="button"
-                                                        variant="ghost"
-                                                        size="icon"
-                                                        disabled={isPending}
-                                                        onClick={() => handleRemoveBlock(index)}
-                                                        className="h-7 w-7 text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-md"
-                                                    >
-                                                        <Trash2 className="w-3.5 h-3.5" />
-                                                    </Button>
-                                                </div>
-
-                                                {/* Distribución visual: Imagen al inicio */}
-                                                <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
-
-                                                    {/* 1. Selector de Imagen al Inicio (Izquierda) */}
-                                                    <div className="sm:col-span-3">
-                                                        <div className="flex flex-col gap-2">
-                                                            {block.imageUrl && (
-                                                                <div className="relative w-full aspect-[3/1] rounded-md overflow-hidden border border-border bg-background">
-                                                                    <Image
-                                                                        src={block.imageUrl}
-                                                                        alt="Preview"
-                                                                        className="w-full h-full object-contain"
-                                                                        fill
-                                                                        unoptimized
-                                                                    />
-                                                                </div>
-                                                            )}
-                                                            <MediaPicker
-                                                                kind="image"
-                                                                folder="sections"
-                                                                max={1}
-                                                                value={block.imageUrl ? [block.imageUrl] : []}
-                                                                onChange={(urls) => handleBlockChange(index, "imageUrl", urls[0] ?? "")}
-                                                                title="Imagen del bloque"
-                                                                trigger={
-                                                                    <Button type="button" variant="outline" size="sm">
-                                                                        {block.imageUrl ? "Cambiar imagen" : "Seleccionar imagen"}
-                                                                    </Button>
-                                                                }
-                                                            />
-                                                        </div>
-                                                    </div>
-
-                                                    {/* 2. Inputs de Configuración y Textos (Derecha) */}
-                                                    <div className="md:col-span-9 grid grid-cols-1 sm:grid-cols-2 gap-3">
-
-                                                        {/* Campos de Texto */}
-                                                        <div className="flex flex-col gap-2">
-                                                            <Input
-                                                                value={block.title}
-                                                                disabled={isPending}
-                                                                onChange={(e: ChangeEvent<HTMLInputElement>) => handleBlockChange(index, "title", e.target.value)}
-                                                                placeholder="Título del bloque"
-                                                                className="h-9 text-xs bg-background border-border/40 rounded-sm"
-                                                            />
-                                                            <Input
-                                                                value={block.subtitle}
-                                                                disabled={isPending}
-                                                                onChange={(e: ChangeEvent<HTMLInputElement>) => handleBlockChange(index, "subtitle", e.target.value)}
-                                                                placeholder="Subtítulo o descripción corta"
-                                                                className="h-9 text-xs bg-background border-border/40 rounded-sm"
-                                                            />
-                                                        </div>
-
-                                                        {/* Campos de Enlace e IDs */}
-                                                        <div className="flex flex-col gap-2">
-                                                            <Input
-                                                                value={block.linkTo}
-                                                                disabled={isPending}
-                                                                onChange={(e: ChangeEvent<HTMLInputElement>) => handleBlockChange(index, "linkTo", e.target.value)}
-                                                                placeholder="Destino — /productos/tu-producto"
-                                                                className="h-9 text-xs bg-background border-border/40 rounded-sm"
-                                                            />
-
-                                                            {/* Input con Buscador de Productos Integrado */}
-                                                            {(sectionType === "product_grid" || sectionType === "featured_collections") && (
-                                                                <div className="flex items-center gap-1.5">
-                                                                    <Input
-                                                                        value={block.productId}
-                                                                        disabled={isPending}
-                                                                        onChange={(e: ChangeEvent<HTMLInputElement>) => handleBlockChange(index, "productId", e.target.value)}
-                                                                        placeholder={sectionType === "product_grid" ? "ObjectId del producto" : "ID producto (opcional)"}
-                                                                        className="h-9 text-xs bg-background border-border/40 rounded-sm font-mono flex-1"
-                                                                    />
-                                                                    <Button
-                                                                        type="button"
-                                                                        variant="outline"
-                                                                        size="icon"
-                                                                        className="h-9 w-9 shrink-0"
-                                                                        onClick={() => openProductSearch(index)}
-                                                                        disabled={isPending}
-                                                                        title="Buscar Producto y Auto-completar Enlace"
-                                                                    >
-                                                                        <Search className="w-4 h-4 text-muted-foreground" />
-                                                                    </Button>
-                                                                </div>
-                                                            )}
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        );
-                                    })}
-                                </div>
-                            )}
-
-                            {blocks.length > 0 && (
-                                <p className="text-right text-xs text-muted-foreground mt-2">
-                                    {blocks.length} / 8 bloque{blocks.length !== 1 ? "s" : ""} configurado{blocks.length !== 1 ? "s" : ""}
-                                </p>
-                            )}
-                        </CardContent>
-                    </Card>
-                )}
+                                {isEditMode ? "Volver" : "Cancelar"}
+                            </button>
+                            <button
+                                type="submit"
+                                disabled={isPending}
+                                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-gradient-to-r from-emerald-600 to-teal-600 px-4 py-1.5 text-xs font-semibold text-white shadow-md shadow-emerald-600/20 transition-all hover:from-emerald-500 hover:to-teal-500 hover:shadow-emerald-600/30 disabled:opacity-50"
+                            >
+                                {isPending ? (
+                                    <>
+                                        <Loader2 className="h-3.5 w-3.5 animate-spin" /> <span>Guardando...</span>
+                                    </>
+                                ) : (
+                                    <>
+                                        <Save className="h-3.5 w-3.5" /> <span>{isEditMode ? "Guardar Cambios" : "Crear Sección"}</span>
+                                    </>
+                                )}
+                            </button>
+                        </div>
+                    </div>
+                </div>
             </form>
 
-            {/* ── MODAL GLOBAL DE BÚSQUEDA DE PRODUCTOS ── */}
+            {/* ── Buscador de productos ── */}
             <Dialog open={isProductModalOpen} onOpenChange={setIsProductModalOpen}>
-                <DialogContent className="max-w-2xl p-0 overflow-hidden border border-border bg-background">
-                    <DialogHeader className="p-6 pb-0">
-                        <DialogTitle className="text-base font-semibold text-foreground">
-                            Buscar Producto a Vincular
-                        </DialogTitle>
-                        <div className="relative mt-4">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <DialogContent className="max-w-xl overflow-hidden p-0">
+                    <DialogHeader className="p-5 pb-0">
+                        <DialogTitle className="text-sm font-semibold">Elegir producto</DialogTitle>
+                        <div className="relative mt-3">
+                            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
                             <Input
-                                placeholder="Escribe el nombre del producto..."
-                                className="h-10 pl-10 bg-muted/50 border-border"
+                                autoFocus
+                                placeholder="Busca por nombre… ej.: iPhone 17"
+                                className="h-9 pl-9 text-sm"
                                 value={searchTerm}
                                 onChange={(e) => setSearchTerm(e.target.value)}
-                                onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()} // Evita submit accidental
+                                onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
                             />
                         </div>
                     </DialogHeader>
-
-                    <div className="h-[50vh] overflow-y-auto p-6 space-y-1">
+                    <div className="h-[50vh] space-y-0.5 overflow-y-auto p-5">
                         {loadingSearch ? (
-                            <div className="h-full flex items-center justify-center">
-                                <Loader2 className="animate-spin w-5 h-5 text-muted-foreground" />
+                            <div className="flex h-full items-center justify-center">
+                                <Loader2 className="h-5 w-5 animate-spin text-zinc-400" />
                             </div>
                         ) : searchResults.length > 0 ? (
                             searchResults.map((p) => {
-                                // Verificar si este producto es el actualmente seleccionado en el bloque activo
-                                const isCurrentlySelected = activeBlockIndex !== null && blocks[activeBlockIndex]?.productId === p._id;
-                                
+                                const elegido = activeBlockIndex !== null && blocks[activeBlockIndex]?.productId === p._id;
                                 return (
-                                    <div
+                                    <button
+                                        type="button"
                                         key={p._id}
                                         onClick={() => handleSelectProduct(p)}
                                         className={cn(
-                                            "flex items-center gap-4 p-2 transition-colors cursor-pointer border-b border-border last:border-0 rounded-md",
-                                            isCurrentlySelected ? "bg-muted" : "hover:bg-muted/50"
+                                            "flex w-full items-center gap-3 rounded-lg p-2 text-left transition-colors",
+                                            elegido ? "bg-zinc-100" : "hover:bg-zinc-50"
                                         )}
                                     >
-                                        <div className="relative w-10 h-10 border rounded bg-background shrink-0">
-                                            <Image 
-                                                src={p.imagenes?.[0] || "/placeholder.png"} 
-                                                alt={p.nombre} 
-                                                fill 
-                                                className="object-contain p-1" 
-                                                unoptimized 
-                                            />
+                                        <div className="relative h-10 w-10 shrink-0 rounded border border-zinc-200 bg-white">
+                                            {p.imagenes?.[0] && <Image src={p.imagenes[0]} alt="" fill className="object-contain p-1" unoptimized />}
                                         </div>
-                                        <div className="flex-1">
-                                            <p className="text-xs font-medium text-foreground">{p.nombre}</p>
-                                            <p className="text-xs text-muted-foreground">S/ {p.precio.toFixed(2)}</p>
+                                        <div className="min-w-0 flex-1">
+                                            <p className="truncate text-xs font-medium text-zinc-900">{p.nombre}</p>
+                                            <p className="text-[11px] text-zinc-500">S/ {p.precio.toFixed(2)}</p>
                                         </div>
-                                        {isCurrentlySelected && <CheckCircle2 className="w-4 h-4 text-primary" />}
-                                    </div>
+                                        {elegido && <CheckCircle2 className="h-4 w-4 text-emerald-600" />}
+                                    </button>
                                 );
                             })
                         ) : (
-                            <div className="h-full flex items-center justify-center text-xs text-muted-foreground">
+                            <div className="flex h-full items-center justify-center text-xs text-zinc-400">
                                 {searchTerm.length >= 2 ? "No se encontraron productos" : "Escribe al menos 2 letras para buscar"}
                             </div>
                         )}
-                    </div>
-
-                    <div className="p-4 border-t border-border flex justify-end">
-                        <Button 
-                            type="button" 
-                            onClick={() => setIsProductModalOpen(false)} 
-                            size="sm" 
-                            variant="outline" 
-                            className="px-6 h-8 text-xs"
-                        >
-                            Cerrar
-                        </Button>
                     </div>
                 </DialogContent>
             </Dialog>

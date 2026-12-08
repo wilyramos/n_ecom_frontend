@@ -11,6 +11,7 @@ import { AdminButton } from '@/src/components/admin/layout/admin-button';
 import { AdminInput } from '@/src/components/admin/layout/admin-form-group';
 import { cn } from '@/lib/utils';
 import { actualizarConfiguracionPagosAction } from '../actions/configuracion.actions';
+import { CONFIG_PAGOS_BLOQUEADA, MENSAJE_CONFIG_BLOQUEADA } from '../edicion';
 import type { ClaveMetodoPago, MetodoPago } from '../types/configuracion.types';
 
 /** Variable de entorno que necesita cada pasarela (para el aviso de credenciales) */
@@ -56,6 +57,7 @@ export default function MetodosPagoConfig({ metodosIniciales }: { metodosInicial
   const nombreInvalido = metodos.find((m) => m.nombre.trim().length < 2);
 
   const guardar = () => {
+    if (CONFIG_PAGOS_BLOQUEADA) return;
     if (disponibles === 0) return toast.error('Debe quedar al menos un método de pago disponible.');
     if (nombreInvalido) return toast.error('Cada método debe tener un nombre de al menos 2 caracteres.');
 
@@ -164,6 +166,9 @@ export default function MetodosPagoConfig({ metodosIniciales }: { metodosInicial
       )}
 
       <div className="flex items-center justify-end gap-2">
+        {CONFIG_PAGOS_BLOQUEADA && (
+          <span className="mr-auto text-xs text-zinc-500">{MENSAJE_CONFIG_BLOQUEADA}</span>
+        )}
         <AdminButton
           variant="outline"
           size="sm"
@@ -173,7 +178,7 @@ export default function MetodosPagoConfig({ metodosIniciales }: { metodosInicial
         >
           Descartar
         </AdminButton>
-        <AdminButton size="sm" onClick={guardar} disabled={!hayCambios || guardando || disponibles === 0}>
+        <AdminButton size="sm" onClick={guardar} disabled={CONFIG_PAGOS_BLOQUEADA || !hayCambios || guardando || disponibles === 0}>
           {guardando && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
           Guardar cambios
         </AdminButton>

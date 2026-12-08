@@ -38,6 +38,7 @@ const COLOR_TIPO: Partial<Record<TipoMovimiento, string>> = {
   venta_online: 'bg-blue-50 text-blue-700 border-blue-200',
   venta_pos: 'bg-blue-50 text-blue-700 border-blue-200',
   cancelacion_online: 'bg-zinc-100 text-zinc-700 border-zinc-200',
+  devolucion_online: 'bg-zinc-100 text-zinc-700 border-zinc-200',
   devolucion_pos: 'bg-zinc-100 text-zinc-700 border-zinc-200',
   compra: 'bg-emerald-50 text-emerald-700 border-emerald-200',
   stock_inicial: 'bg-emerald-50 text-emerald-700 border-emerald-200',

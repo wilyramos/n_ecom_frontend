@@ -35,6 +35,9 @@ import { AdminCardWrapper } from '@/src/components/admin/layout/admin-card-wrapp
 import { confirmAdminPedidoPaymentAction } from '@/src/modules/checkout/actions/admin-pedidos.actions';
 import { AdminStatusBadge } from '@/src/components/admin/layout/admin-status-badge';
 import AdminChangeStatusModal from './AdminChangeStatusModal';
+import RegistrarDevolucionModal, { puedeRegistrarDevolucion } from './RegistrarDevolucionModal';
+import DevolucionesCard from './DevolucionesCard';
+import { useTienePermiso } from '@/src/modules/roles/components/PermisosProvider';
 
 interface AdminPedidoDetailClientProps {
   initialPedido: IPedido;
@@ -55,6 +58,7 @@ export default function AdminPedidoDetailClient({ initialPedido }: AdminPedidoDe
   const [copiedOrderNumber, setCopiedOrderNumber] = useState(false);
   const [copiedPaymentCode, setCopiedPaymentCode] = useState(false);
   const [confirmingPayment, setConfirmingPayment] = useState(false);
+  const puedeDevolver = useTienePermiso('pedidos.devoluciones');
 
   const handleConfirmPayment = async () => {
     setConfirmingPayment(true);
@@ -152,8 +156,11 @@ export default function AdminPedidoDetailClient({ initialPedido }: AdminPedidoDe
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
           <AdminStatusBadge status={pedido.status} />
+          {puedeDevolver && puedeRegistrarDevolucion(pedido) && (
+            <RegistrarDevolucionModal pedido={pedido} onRegistrada={setPedido} />
+          )}
           <AdminChangeStatusModal pedido={pedido} onStatusUpdated={setPedido} />
         </div>
       </div>
@@ -294,6 +301,8 @@ export default function AdminPedidoDetailClient({ initialPedido }: AdminPedidoDe
               </div>
             </div>
           </AdminCardWrapper>
+
+          <DevolucionesCard pedido={pedido} />
 
           {/* Historial de Estados (Timeline) */}
           {pedido.statusHistory && pedido.statusHistory.length > 0 && (

@@ -10,6 +10,7 @@ export type Permiso =
   | 'productos.exportar'
   | 'productos.importar'
   | 'pedidos.exportar'
+  | 'pedidos.devoluciones'
   | 'inventario.ver'
   | 'inventario.ajustar';
 

@@ -11,6 +11,7 @@ export type TipoMovimiento =
   | 'stock_inicial'
   | 'venta_online'
   | 'cancelacion_online'
+  | 'devolucion_online'
   | 'venta_pos'
   | 'devolucion_pos'
   | 'compra'
@@ -23,6 +24,7 @@ export const TIPOS_MOVIMIENTO: Record<TipoMovimiento, string> = {
   stock_inicial: 'Stock inicial',
   venta_online: 'Venta online',
   cancelacion_online: 'Cancelación online',
+  devolucion_online: 'Devolución online',
   venta_pos: 'Venta en tienda',
   devolucion_pos: 'Devolución en tienda',
   compra: 'Compra',
